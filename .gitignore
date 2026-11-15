@@ -1,0 +1,6 @@
+data/zips/
+data/raw/
+data/interim/
+__pycache__/
+.venv/
+*.pyc

@@ -1,0 +1,16 @@
+numpy
+pandas
+scipy
+scikit-learn
+pillow
+matplotlib
+joblib
+
+# PyTorch is installed separately so you get the CUDA build - see docs/SETUP.md
+# torch
+# torchvision
+
+# later stages (not used yet)
+# fastapi
+# uvicorn
+# streamlit

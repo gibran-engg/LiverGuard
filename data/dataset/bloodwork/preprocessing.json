@@ -1,0 +1,45 @@
+{
+  "features": [
+    "alb",
+    "alp",
+    "alt",
+    "ast",
+    "bil"
+  ],
+  "log1p_features": [
+    "alp",
+    "alt",
+    "ast",
+    "bil"
+  ],
+  "standardised_features": [
+    "alb",
+    "alp",
+    "alt",
+    "ast",
+    "bil"
+  ],
+  "train_medians_used_for_imputation": {
+    "alb": 42.0,
+    "alp": 66.4,
+    "alt": 22.25,
+    "ast": 25.7,
+    "bil": 7.1
+  },
+  "train_mean_after_log": {
+    "alb": 41.81857451403888,
+    "alp": 4.184275053464843,
+    "alt": 3.1634296665210475,
+    "ast": 3.3719276807505825,
+    "bil": 2.207876403916194
+  },
+  "train_std_after_log": {
+    "alb": 5.0417437286559075,
+    "alp": 0.32865478977987894,
+    "alt": 0.5657127126094029,
+    "ast": 0.44600138220393803,
+    "bil": 0.6293002725943202
+  },
+  "split": "stratified 80/20, random_state=42",
+  "fit_on": "train rows only"
+}

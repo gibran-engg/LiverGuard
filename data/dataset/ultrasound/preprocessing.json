@@ -1,0 +1,8 @@
+{
+  "image_size": 224,
+  "channels": 1,
+  "pixel_mean": 0.12219610810279846,
+  "pixel_std": 0.13193842768669128,
+  "format": "grayscale PNG, black-border crop, pad to square, central tissue window (x .22-.78, y .22-.90) to remove text overlays, pad, resize 224 LANCZOS",
+  "split": "group-aware StratifiedGroupKFold(7): 5 folds train, 1 val, 1 test; Byra patients = external_test"
+}
