@@ -1,8 +1,8 @@
 LIVERGUARD AI - PROJECT PROGRESS LOG
 =====================================
-Last updated: 2026-11-16
+Last updated: 2026-11-29
 
-OVERALL STATUS: data preparation COMPLETE | training scripts WRITTEN (not yet run) | fusion/backend/frontend NOT STARTED
+OVERALL STATUS: data preparation COMPLETE | training scripts TESTED (full GPU training not yet run) | prediction/fusion/backend/frontend NOT STARTED
 
 -------------------------------------------------------------------------------
 1. COMPLETED
@@ -28,7 +28,7 @@ OVERALL STATUS: data preparation COMPLETE | training scripts WRITTEN (not yet ru
 -------------------------------------------------------------------------------
 [ ] Run training/train_blood.py            -> backend/models/blood_model.joblib + blood_metrics.json
 [ ] Run training/train_ultrasound.py       -> backend/models/ultrasound_model.pt + metrics + figures
-    (first GPU run will likely need small fixes: script has been syntax-checked only, never executed)
+    (tested on CPU with a tiny subset only; the CUDA/mixed-precision path and ImageNet weights are untested)
 [ ] Review metrics honestly (per-class, per-source, confidence intervals)
 [ ] Fusion: weighted log-linear rule + stacking baseline, evaluated on simulated pairs
 [ ] Consistency checker
@@ -67,3 +67,9 @@ OVERALL STATUS: data preparation COMPLETE | training scripts WRITTEN (not yet ru
 2026-11-14  Reviewed project brief, agreed realistic scope and tech stack.
 2026-11-16  Triaged datasets, cleaned blood (SQL) and ultrasound, built final datasets, restructured repo,
             wrote training scripts and documentation.
+2026-11-29  Verification in a fresh clone: 2,683 images present and readable, blood data complete.
+            Blood model trained: logistic regression, test balanced accuracy 0.81 (95% CI 0.59-0.98),
+            Hepatitis precision 0.40 on only 5 test cases.
+            Fixed: saved blood model could not be loaded outside the training script.
+            Fixed: ultrasound confidence calibration could diverge (temperature near 0).
+            Ultrasound script smoke-tested on CPU (88 images): trains, saves, reloads, predicts.

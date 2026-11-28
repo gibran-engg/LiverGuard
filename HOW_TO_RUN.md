@@ -3,8 +3,9 @@
 Everything below is run from the **project root** (the folder containing `README.md`).
 
 > Status: data preparation and the two training scripts are ready. The fusion step, backend API and frontend UI
-> are not built yet (see `progress.txt`). The training scripts have been written and syntax-checked; run them
-> once and fix anything that comes up before relying on them.
+> are not built yet (see `progress.txt`), so there is no way to make a prediction from the command line or a UI yet.
+> The blood training has been run and tested. The ultrasound training has been tested on CPU with a tiny subset;
+> its GPU path has not been run yet.
 
 ## 1. Requirements
 - Python 3.11 or 3.12

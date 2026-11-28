@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 import numpy as np, pandas as pd, joblib
 from sklearn.pipeline import make_pipeline
+from sklearn.compose import ColumnTransformer
 from sklearn.preprocessing import FunctionTransformer, StandardScaler
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
@@ -24,19 +25,15 @@ FEATS = ["alb", "alp", "alt", "ast", "bil"]           # albumin, ALP, ALT (SGPT)
 LOG_IDX = [FEATS.index(f) for f in ("alp", "alt", "ast", "bil")]
 CLASSES = ["Normal", "Hepatitis", "Cirrhosis"]
 
-def log_transform(a):
-    a = np.array(a, dtype=float)
-    a[:, LOG_IDX] = np.log1p(a[:, LOG_IDX])
-    return a
-
 df = pd.concat([pd.read_csv(p) for p in DATA.glob("*/*_raw_clean.csv")], ignore_index=True)
 train, test = df[df.split == "train"], df[df.split == "test"]
 Xtr, ytr, Xte, yte = train[FEATS], train.label, test[FEATS], test.label
 print("train", ytr.value_counts().to_dict(), "| test", yte.value_counts().to_dict())
 
 def pipe(clf):
-    return make_pipeline(SimpleImputer(strategy="median"), FunctionTransformer(log_transform),
-                         StandardScaler(), clf)
+    # log1p via numpy (not a function defined in this script), so the saved model can be loaded by any other program
+    log = ColumnTransformer([("log1p", FunctionTransformer(np.log1p), LOG_IDX)], remainder="passthrough")
+    return make_pipeline(SimpleImputer(strategy="median"), log, StandardScaler(), clf)
 
 candidates = {
     "LogisticRegression": pipe(LogisticRegression(C=1.0, max_iter=5000, class_weight="balanced")),

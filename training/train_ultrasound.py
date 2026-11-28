@@ -93,16 +93,9 @@ def summarize(y, p):
 
 def fit_temperature(logits, y):
     """Temperature scaling on VALIDATION logits so that reported confidence is better calibrated."""
-    logT = torch.zeros(1, requires_grad=True)
-    opt = torch.optim.LBFGS([logT], lr=0.1, max_iter=100)
-    nll = nn.CrossEntropyLoss()
-    def closure():
-        opt.zero_grad()
-        loss = nll(logits / logT.exp(), y)
-        loss.backward()
-        return loss
-    opt.step(closure)
-    return float(logT.exp())
+    # bounded 1-D search (0.25 .. 10): cannot diverge, unlike a gradient optimiser on a small validation set
+    grid = np.exp(np.linspace(np.log(0.25), np.log(10.0), 400))
+    return float(min(grid, key=lambda t: float(nn.functional.cross_entropy(logits / t, y))))
 
 
 def main():
