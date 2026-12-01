@@ -12,10 +12,11 @@ Usage (from the project root, after installing the CUDA build of PyTorch - see d
     python training/train_ultrasound.py
 Useful flags:  --epochs 15  --batch-size 32  --lr 3e-4  --no-amp  --freeze-backbone (CPU-only fallback)
 
-Outputs (backend/models/): ultrasound_model.pt, ultrasound_metrics.json,
-                           and, if matplotlib is installed, ultrasound_curves.png / ultrasound_confusion_test.png
+Outputs (models/ultrasound/): ultrasound_model.pt, ultrasound_metrics.json, model_card.json (read by inference),
+                               and, if matplotlib is installed, ultrasound_curves.png / ultrasound_confusion_test.png
+Existing artifacts are never replaced unless --overwrite is given.
 """
-import argparse, json, random, time
+import argparse, json, random, sys, time
 from pathlib import Path
 import numpy as np, pandas as pd
 from PIL import Image
@@ -26,6 +27,8 @@ from sklearn.metrics import (balanced_accuracy_score, confusion_matrix,
                              precision_recall_fscore_support, accuracy_score)
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))                 # so `liverguard` imports without `pip install -e .`
+from liverguard.inference import artifacts           # noqa: E402
 CLASSES = ["Normal", "Fatty Liver", "Cirrhosis"]
 K = len(CLASSES)
 
@@ -33,7 +36,11 @@ K = len(CLASSES)
 def get_args():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data-dir", type=Path, default=ROOT / "data" / "dataset" / "ultrasound")
-    ap.add_argument("--out-dir", type=Path, default=ROOT / "backend" / "models")
+    ap.add_argument("--out-dir", type=Path, default=ROOT / "models" / "ultrasound")
+    ap.add_argument("--overwrite", action="store_true", help="replace an existing model in --out-dir")
+    ap.add_argument("--card-only", action="store_true",
+                    help="no training: write model_card.json for the existing checkpoint + metrics in --out-dir "
+                         "(e.g. a model trained on another machine)")
     ap.add_argument("--epochs", type=int, default=15)
     ap.add_argument("--batch-size", type=int, default=32)
     ap.add_argument("--lr", type=float, default=3e-4)
@@ -98,8 +105,51 @@ def fit_temperature(logits, y):
     return float(min(grid, key=lambda t: float(nn.functional.cross_entropy(logits / t, y))))
 
 
+def write_card(a, results, man, temp, epochs):
+    """model_card.json next to the checkpoint: provenance, evaluation summary and limitations (read by inference)."""
+    r = lambda x: round(float(x), 3)
+    summ = {s: dict(n=results[s]["n"], balanced_accuracy=r(results[s]["balanced_accuracy"]),
+                    recall={c: r(v["recall"]) for c, v in results[s]["per_class"].items()}) for s in results}
+    summ["test_per_source_balanced_accuracy"] = {k: r(v["balanced_accuracy"])
+                                                 for k, v in results["test"]["per_source"].items()}
+    summ["note"] = ("external_test = Byra patients (another scanner; Normal vs Fatty only, no Cirrhosis). Internal "
+                    "val/test share sources with training and are optimistic (see docs/AUDIT.md).")
+    name = "us-resnet18-" + ("frozen" if a.freeze_backbone else "finetuned")
+    artifacts.write_model_card(a.out_dir / "ultrasound_model.pt", dict(
+        model_id=name, modality="ultrasound", classes=CLASSES,
+        description=f"ResNet18 ({'ImageNet-initialised' if not a.no_pretrained else 'random init'}; "
+                    f"{'backbone frozen, only the final layer trained' if a.freeze_backbone else 'fully fine-tuned'}), "
+                    f"{epochs} epochs, temperature {temp:.2f} fitted on the internal validation split.",
+        intended_use="Academic research prototype only. Not for diagnosis or any clinical decision.",
+        training_data=dict(source="data/dataset/ultrasound (fibrosis set F0/F4, BEHSOF, Byra as external test)",
+                           train_counts={k: int(v) for k, v in man[man.split == "train"].label.value_counts().items()},
+                           fingerprint_sha256=artifacts.fingerprint_files([a.data_dir / "manifest.csv",
+                                                                           a.data_dir / "preprocessing.json"])),
+        evaluation_summary=summ,
+        limitations=[
+            "Every Fatty Liver training image comes from one source (BEHSOF); the model can separate sources rather "
+            "than disease. Internal test scores do not show that it recognises fatty liver.",
+            "134 of 287 Cirrhosis images come from a scanner with no other class (source B).",
+            "Residual scanner overlay text correlates with class within BEHSOF.",
+            "BEHSOF has ~113 patients for ~1,570 images and no patient IDs: patient overlap between splits is likely.",
+            "Performance on images from other scanners is unknown or poor: see external_test in evaluation_summary.",
+            "No Hepatitis class. Labels were taken from the dataset providers and were not clinically re-verified.",
+        ],
+        code=artifacts.git_info(ROOT), libraries=artifacts.library_versions("torch", "torchvision", "numpy"),
+        metrics_file="ultrasound_metrics.json"))
+
+
 def main():
     a = get_args()
+    if a.card_only:
+        m = json.load(open(a.out_dir / "ultrasound_metrics.json"))
+        a.freeze_backbone, a.no_pretrained = m["frozen_backbone"], not m["imagenet_init"]
+        man = pd.read_csv(a.data_dir / "manifest.csv")
+        write_card(a, m["results"], man[man.label.isin(CLASSES)], m["temperature"], m["epochs_run"])
+        print("model card written ->", a.out_dir / artifacts.CARD_NAME)
+        return
+    if (a.out_dir / "ultrasound_model.pt").exists() and not a.overwrite:
+        sys.exit(f"{a.out_dir / 'ultrasound_model.pt'} already exists. Use --overwrite to replace it, or --out-dir.")
     random.seed(a.seed); np.random.seed(a.seed); torch.manual_seed(a.seed)
     dev = torch.device("cuda" if torch.cuda.is_available()
                        else "mps" if getattr(torch.backends, "mps", None) and torch.backends.mps.is_available() else "cpu")
@@ -188,6 +238,7 @@ def main():
                    notes="No Hepatitis class (no ultrasound data). Source B (Cirrhosis only) is a scanner shortcut risk: "
                          "check per_source. external_test (Byra) has no Cirrhosis."),
               open(a.out_dir / "ultrasound_metrics.json", "w"), indent=2)
+    write_card(a, results, man, temp, len(hist))
     print("saved ->", a.out_dir)
 
     try:                                                         # optional figures for the report

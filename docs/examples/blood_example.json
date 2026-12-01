@@ -1,0 +1,7 @@
+{
+  "albumin":   {"value": 4.2,  "unit": "g/dL"},
+  "alp":       {"value": 66,   "unit": "U/L"},
+  "alt":       {"value": 23,   "unit": "U/L"},
+  "ast":       {"value": 25,   "unit": "U/L"},
+  "bilirubin": {"value": 0.4,  "unit": "mg/dL"}
+}

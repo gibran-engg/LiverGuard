@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "liverguard"
+version = "0.2.0"
+description = "LiverGuard research prototype: independent blood and ultrasound models with a transparent consistency check. Not a medical device."
+requires-python = ">=3.10"
+dependencies = [
+    "numpy",
+    "pandas",
+    "scikit-learn",
+    "pillow",
+    "joblib",
+    "pydantic>=2",
+]
+
+[project.optional-dependencies]
+# PyTorch is installed separately (CPU or CUDA build): see HOW_TO_RUN.md
+api = ["fastapi", "uvicorn[standard]", "python-multipart"]
+dev = ["pytest", "httpx"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "backend/tests"]
+pythonpath = ["."]
+addopts = "-ra"

@@ -1,16 +1,22 @@
-numpy
-pandas
-scipy
-scikit-learn
-pillow
-matplotlib
-joblib
+# Versions verified on 2026-12-01 with Python 3.11 (see HOW_TO_RUN.md).
+# PyTorch is installed separately so you can choose the CPU or CUDA build (HOW_TO_RUN.md, step 4).
+numpy==2.4.6
+pandas==3.1.2
+scipy==1.17.1
+scikit-learn==1.9.1
+pillow==13.0.0
+matplotlib==3.11.2
+joblib==1.6.0
+pydantic==2.14.4
 
-# PyTorch is installed separately so you get the CUDA build - see docs/SETUP.md
-# torch
-# torchvision
+# API
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
+python-multipart==0.0.34
 
-# later stages (not used yet)
-# fastapi
-# uvicorn
-# streamlit
+# tests
+pytest==9.2.0
+httpx==0.29.0
+
+# the project package itself (src/liverguard), editable
+-e .

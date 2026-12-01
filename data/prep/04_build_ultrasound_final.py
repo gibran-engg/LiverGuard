@@ -4,7 +4,7 @@ Per image: grayscale -> crop black border -> pad to square -> resize 224x224 -> 
 Quality outliers removed: near-blank, over-exposed, or tiny-after-crop images.
 Split: group-aware (near-duplicates / same patient stay together). Byra (patient-level) = external test.
 """
-import os, json, shutil
+import os, json, shutil, sys
 import numpy as np, pandas as pd
 from PIL import Image
 from sklearn.model_selection import StratifiedGroupKFold
@@ -15,6 +15,14 @@ SRC = str(ROOT / "data" / "interim" / "ultrasound")
 OUT = str(ROOT / "data" / "dataset" / "ultrasound")
 SIZE = 224
 CLASSES = ["Normal", "Fatty Liver", "Hepatitis", "Cirrhosis"]
+# Safety guard (added 2026-12-01): this script DELETES data/dataset/ultrasound (tracked in git) before rebuilding it.
+# Check the inputs first, and require --force when the output already exists.
+if not os.path.isfile(f"{SRC}/manifest.csv"):
+    sys.exit(f"input missing: {SRC}/manifest.csv - run 02_build_ultrasound_interim.py first. Nothing was deleted.")
+if os.path.isdir(OUT) and "--force" not in sys.argv:
+    sys.exit(f"{OUT} exists and would be deleted and rebuilt. Re-run with --force to do that. Nothing was deleted.")
+# NOTE: the per-image formatting below is duplicated in src/liverguard/preprocessing/ultrasound.py for inference;
+# tests/test_ultrasound_preprocessing.py checks that both produce identical PNGs. Change both together.
 shutil.rmtree(OUT, ignore_errors=True)
 man = pd.read_csv(f"{SRC}/manifest.csv")
 man["label"] = man["label"].replace({"Fatty": "Fatty Liver"})

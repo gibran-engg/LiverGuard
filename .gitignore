@@ -4,3 +4,7 @@ data/interim/
 __pycache__/
 .venv/
 *.pyc
+*.egg-info/
+.pytest_cache/
+# Large model checkpoints (45 MB+). Blood model, model cards and metrics JSON are small and can be committed.
+models/**/*.pt

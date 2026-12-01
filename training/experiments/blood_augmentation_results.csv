@@ -1,0 +1,17 @@
+model,variant,bal_acc,macro_f1,rec_normal,rec_hep,rec_cirr,prec_hep,prec_cirr
+LogReg,class weights (current),0.821,0.724,0.923,0.68,0.86,0.312,0.775
+RandomForest,class weights (current),0.848,0.827,0.978,0.698,0.868,0.693,0.8
+LogReg,smote to 60,0.814,0.816,0.983,0.653,0.807,0.662,0.887
+RandomForest,smote to 60,0.812,0.819,0.988,0.637,0.812,0.7,0.867
+LogReg,smote to 150,0.819,0.777,0.965,0.648,0.844,0.484,0.827
+RandomForest,smote to 150,0.841,0.822,0.98,0.698,0.845,0.644,0.846
+LogReg,smote to 420,0.82,0.736,0.935,0.66,0.866,0.359,0.769
+RandomForest,smote to 420,0.838,0.798,0.969,0.678,0.868,0.557,0.801
+LogReg,jitter to 60,0.816,0.813,0.982,0.653,0.813,0.667,0.869
+RandomForest,jitter to 60,0.805,0.811,0.989,0.587,0.841,0.682,0.863
+LogReg,jitter to 150,0.824,0.775,0.96,0.663,0.848,0.465,0.836
+RandomForest,jitter to 150,0.829,0.821,0.985,0.657,0.847,0.663,0.85
+LogReg,jitter to 420,0.83,0.722,0.917,0.71,0.864,0.307,0.759
+RandomForest,jitter to 420,0.837,0.821,0.979,0.678,0.855,0.682,0.819
+LogReg,duplicate to 150,0.821,0.772,0.96,0.653,0.848,0.463,0.827
+RandomForest,duplicate to 150,0.819,0.826,0.989,0.633,0.834,0.744,0.862

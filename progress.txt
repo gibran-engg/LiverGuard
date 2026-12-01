@@ -1,8 +1,9 @@
 LIVERGUARD AI - PROJECT PROGRESS LOG
 =====================================
-Last updated: 2026-11-29
+Last updated: 2026-12-01
 
-OVERALL STATUS: data preparation COMPLETE | training scripts TESTED (full GPU training not yet run) | prediction/fusion/backend/frontend NOT STARTED
+OVERALL STATUS: data COMPLETE | blood model REPRODUCED | ultrasound FAILS on its external test | inference, consistency
+check, API, web UI and tests BUILT (2026-12-01 rebuild, uncommitted) | trained fusion deliberately NOT built
 
 -------------------------------------------------------------------------------
 1. COMPLETED
@@ -22,18 +23,26 @@ OVERALL STATUS: data preparation COMPLETE | training scripts TESTED (full GPU tr
 [x] Data pipeline re-run end to end from the new layout: identical counts (reproducible)
 [x] Training scripts written: training/train_blood.py, training/train_ultrasound.py (local NVIDIA GPU, AMP)
 [x] Documentation: README.md, docs/SETUP.md, docs/DATA.md, docs/METHODOLOGY.md
+[x] Both models trained on a local NVIDIA GPU machine
+[x] Blood minority classes augmented with SMOTE (training rows only); methods compared in training/experiments/
+[x] 2026-12-01 repository audit (docs/AUDIT.md): counts verified, sources checked online, unsupported claims listed
+[x] Package src/liverguard: config, schemas, preprocessing, inference (blood + ultrasound), consistency, services
+[x] Model cards (model_card.json) written by both training scripts; artifacts moved to models/<modality>/
+[x] FastAPI backend (backend/app) + static web UI (frontend/) + tests (tests/, backend/tests)
+[x] Safety guards: prep scripts 02/04 check inputs and need --force; training refuses to overwrite artifacts
 
 -------------------------------------------------------------------------------
 2. IN PROGRESS / NEXT (in order)
 -------------------------------------------------------------------------------
-[ ] Run training/train_blood.py            -> backend/models/blood_model.joblib + blood_metrics.json
-[ ] Run training/train_ultrasound.py       -> backend/models/ultrasound_model.pt + metrics + figures
-    (tested on CPU with a tiny subset only; the CUDA/mixed-precision path and ImageNet weights are untested)
-[ ] Review metrics honestly (per-class, per-source, confidence intervals)
-[ ] Fusion: weighted log-linear rule + stacking baseline, evaluated on simulated pairs
-[ ] Consistency checker
-[ ] Backend: inference API that loads saved models and applies the training preprocessing
-[ ] Frontend: blood-value form + ultrasound upload + results/metrics display
+[ ] Copy the GPU ultrasound artifact + metrics into models/ultrasound/ (then: python training/train_ultrasound.py --card-only,
+    and run research/evaluation/evaluate_artifacts.py to confirm the 0.92 / 0.52 figures from saved files)
+[ ] Ultrasound external failure: finish the text-erasure experiment; choose ONE variant on the Byra dev half, then run
+    ultrasound_fixes.py --final once on the hold half; quantify overlay text with a real detector (the "63% vs 7%"
+    figure is not reproducible from the repository)
+[ ] BEHSOF: obtain the original figshare release (patient IDs would allow patient-level splits); check its licence
+[ ] Fibrosis set: confirm provenance (Kaggle upload vs Joo et al. 2023: image-size mismatch)
+[ ] Decide whether ILPD gets a binary sanity probe (needs an explicit unit decision; never for training)
+[ ] Review and commit the 2026-12-01 rebuild (nothing has been committed)
 [ ] Final report, demo, viva preparation
 
 -------------------------------------------------------------------------------
@@ -41,7 +50,12 @@ OVERALL STATUS: data preparation COMPLETE | training scripts TESTED (full GPU tr
 -------------------------------------------------------------------------------
 - No Hepatitis ultrasound and no Fatty Liver blood data exist publicly -> those class folders are intentionally empty;
   fusion runs over the union of classes and a model never votes on a class it has no data for.
-- No public paired (ultrasound + blood) dataset -> fusion evaluated on SIMULATED pairs, clearly labelled as such.
+- No public paired (ultrasound + blood) dataset -> NO trained fusion and no fusion metrics (2026-12-01; this replaces
+  the earlier simulated-pairs plan, whose gain would be guaranteed by construction). A rule-based consistency report
+  compares top classes only and never outputs a combined diagnosis.
+- No "confidence" field anywhere: blood scores come from a SMOTE-trained model, and ultrasound temperature scaling
+  was fitted on sources shared with training. Outputs are labelled raw scores.
+- Data folders were NOT moved (data/dataset = processed data); historical experiments stay in training/experiments.
 - Blood outliers are NOT trimmed statistically: sick patients genuinely have extreme enzymes. Only impossible
   values were removed; log1p handles skew.
 - Missing blood values are imputed (train medians), not dropped: dropping would lose ~20% of minority-class rows.
@@ -54,11 +68,20 @@ OVERALL STATUS: data preparation COMPLETE | training scripts TESTED (full GPU tr
 -------------------------------------------------------------------------------
 4. KNOWN ISSUES / RISKS
 -------------------------------------------------------------------------------
+- ULTRASOUND DOES NOT GENERALISE: external test (Byra patients, 550 images) balanced accuracy 0.52, about chance,
+  against 0.92 on the internal test.
+- Likely cause (not yet confirmed): every Fatty Liver image in train/val/test is from one source (BEHSOF), so
+  recognising the source is enough to score well internally.
 - Source B Cirrhosis images (134) come from a scanner with no Normal images: shortcut risk. Report per source.
 - Blood minority test sets are tiny (5 Hepatitis, 6 Cirrhosis): wide confidence intervals expected.
+- Blood model units: albumin in g/L and bilirubin in umol/L (inferred from the value ranges). Lab reports in g/dL or
+  mg/dL must be converted (albumin x10, bilirubin x17.1) before prediction; the UI must label or convert units.
 - Effective independent ultrasound samples are fewer than image counts (near-duplicate groups).
 - Fusion gains on simulated pairs are expected by construction; not clinical evidence.
-- Source/licence/citation details for the fibrosis and BEHSOF datasets still to be confirmed [DATA.md].
+- Fibrosis-set attribution to Joo et al. 2023 is UNCONFIRMED (Kaggle re-upload; image sizes differ from the paper).
+  BEHSOF metadata/licence unverified (figshare unreachable). Byra confirmed by checksum. [DATA.md]
+- The central crop does NOT remove all overlay text (visible TIS/TIB text on BEHSOF images after the crop).
+- BEHSOF: ~113 patients for ~1,570 images, no IDs -> patient leakage between splits is likely.
 - Labels come from dataset authors; not clinically re-verified. Prototype is not a medical device.
 
 -------------------------------------------------------------------------------
@@ -73,3 +96,19 @@ OVERALL STATUS: data preparation COMPLETE | training scripts TESTED (full GPU tr
             Fixed: saved blood model could not be loaded outside the training script.
             Fixed: ultrasound confidence calibration could diverge (temperature near 0).
             Ultrasound script smoke-tested on CPU (88 images): trains, saves, reloads, predicts.
+2026-11-29  Full training on the GPU machine (figures from its console output):
+            Ultrasound: early stop at epoch 13, temperature 1.41; balanced accuracy val 0.963, test 0.920,
+            external test 0.522 (accuracy 0.698).
+            Blood: same result as on the first machine (test balanced accuracy 0.81).
+            Added SMOTE augmentation to the blood model: test balanced accuracy 0.806 -> 0.813, Hepatitis
+            precision 0.40 -> 0.50, recall unchanged (0.80). Cross-validation shows no gain in balanced accuracy.
+            Selection rule was changed after seeing a test result (disclosed in docs/METHODOLOGY.md).
+2026-12-01  Repository audit and rebuild (all uncommitted; backup patch of the earlier uncommitted work kept outside the repo).
+            Audit: all dataset counts recomputed and matched; sources checked online (Byra md5 matches Zenodo; fibrosis
+            set = Kaggle re-upload with unconfirmed attribution; BEHSOF = Kaggle re-upload of figshare release,
+            113 people); README UTF-16 fragment removed. Findings: docs/AUDIT.md.
+            Blood model retrained in a fresh Python 3.11 venv (sklearn 1.9.1): IDENTICAL result, test balanced accuracy
+            0.813 (CI 0.59-0.99), Hepatitis 4/5, Cirrhosis 4/6. Re-scored through the inference path: identical.
+            Built src/liverguard (inference, consistency, services), FastAPI backend, static UI, model cards, tests.
+            Ultrasound inference preprocessing verified byte-for-byte against stored dataset PNGs (all 4 sources).
+            CPU frozen-backbone ultrasound model trained as a labelled demo artifact (results in its model card).

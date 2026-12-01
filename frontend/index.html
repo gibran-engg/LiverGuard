@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LiverGuard Research Prototype</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-inner">
+      <div>
+        <h1>LiverGuard <span class="badge">research prototype</span></h1>
+        <p class="sub">Two independent models, one blood-based and one ultrasound-based, plus a transparent consistency check</p>
+      </div>
+      <div id="model-status" class="model-status" aria-live="polite">Checking models…</div>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="disclaimer" role="note">
+      <strong>Not a medical device.</strong> <span id="disclaimer-text">The outputs are model scores from small public
+      datasets with known biases. They are not diagnoses and must not be used for clinical decisions.</span>
+    </div>
+
+    <form id="form" novalidate>
+      <div class="grid">
+        <section class="card">
+          <h2>Blood values</h2>
+          <p class="hint">Leave a field empty if it was not measured (at most <span id="max-missing">1</span> missing).
+            Values are converted to the units the model was trained on.</p>
+          <div id="blood-fields" class="blood-fields"></div>
+          <div class="row-actions">
+            <button type="button" class="link" id="clear-blood">Clear blood values</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>Liver ultrasound image</h2>
+          <p class="hint">PNG, JPEG or BMP, up to 10 MB. The image is not kept after the analysis.</p>
+          <label class="drop" id="drop">
+            <input type="file" id="file" accept="image/png,image/jpeg,image/bmp">
+            <span id="drop-text">Choose an image or drop it here</span>
+            <img id="preview" alt="Preview of the selected image" hidden>
+          </label>
+          <label class="field-label" for="input-kind">Image type</label>
+          <select id="input-kind">
+            <option value="raw_scan">Full ultrasound frame (dataset formatting is applied)</option>
+            <option value="preprocessed_224">Already formatted 224×224 dataset image</option>
+          </select>
+          <div class="row-actions">
+            <button type="button" class="link" id="clear-image">Remove image</button>
+          </div>
+        </section>
+      </div>
+
+      <div id="form-error" class="alert error" hidden></div>
+      <div class="submit-row">
+        <button type="submit" id="submit" class="primary">Analyse</button>
+        <span class="hint">Provide blood values, an image, or both.</span>
+      </div>
+    </form>
+
+    <section id="results" aria-live="polite" hidden>
+      <h2 class="section-title">Results</h2>
+      <div class="grid">
+        <article class="card" id="res-blood"></article>
+        <article class="card" id="res-ultrasound"></article>
+      </div>
+      <article class="card" id="res-consistency"></article>
+    </section>
+  </div>
+
+  <footer class="wrap foot">
+    LiverGuard: final-year academic research prototype. See <code>docs/</code> for data sources, methods and
+    limitations. API documentation: <a href="/docs">/docs</a>.
+  </footer>
+  <script src="app.js"></script>
+</body>
+</html>

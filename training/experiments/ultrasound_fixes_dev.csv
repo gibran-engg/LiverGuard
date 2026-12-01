@@ -1,0 +1,9 @@
+preprocessing,training_data,val_balanced,test_balanced,byra_dev_balanced,byra_dev_rec_normal,byra_dev_rec_fatty,byra_dev_patient_auc
+baseline,original,0.863,0.769,0.766,0.738,0.795,0.836
+baseline,without source B,0.693,0.658,0.713,0.538,0.889,0.849
+window,original,0.795,0.735,0.687,0.9,0.474,0.757
+window,without source B,0.606,0.627,0.719,0.938,0.5,0.77
+window_smooth,original,0.729,0.699,0.547,1.0,0.095,0.855
+window_smooth,without source B,0.574,0.635,0.547,1.0,0.095,0.836
+window_smooth_equalise,original,0.699,0.75,0.559,0.775,0.342,0.776
+window_smooth_equalise,without source B,0.534,0.636,0.599,0.825,0.374,0.77

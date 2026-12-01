@@ -1,0 +1,110 @@
+{
+  "model_id": "blood-logreg-smote",
+  "modality": "blood",
+  "classes": [
+    "Cirrhosis",
+    "Hepatitis",
+    "Normal"
+  ],
+  "features": [
+    "alb",
+    "alp",
+    "alt",
+    "ast",
+    "bil"
+  ],
+  "units": {
+    "alb": "g/L",
+    "alp": "U/L",
+    "alt": "U/L",
+    "ast": "U/L",
+    "bil": "umol/L"
+  },
+  "units_note": "inferred from value ranges; the UCI HCV page does not state units",
+  "description": "LogisticRegression on 5 blood values (median imputation -> log1p -> standardise), SMOTE to 150 rows per minority class (training rows only).",
+  "intended_use": "Academic research prototype only. Not for diagnosis or any clinical decision.",
+  "training_data": {
+    "source": "UCI HCV data (dataset 571), cleaned by data/sql/clean_blood.sql + data/prep/03",
+    "train_counts": {
+      "Normal": 420,
+      "Cirrhosis": 24,
+      "Hepatitis": 19
+    },
+    "fingerprint_sha256": "b02f7e650063c0c8855f8c4aef3d7e09bca8e27cdaac0a2b3f6a3914e441c018"
+  },
+  "training_ranges": {
+    "alb": [
+      20.0,
+      62.9
+    ],
+    "alp": [
+      11.3,
+      416.6
+    ],
+    "alt": [
+      0.9,
+      118.1
+    ],
+    "ast": [
+      12.2,
+      285.8
+    ],
+    "bil": [
+      1.8,
+      254.0
+    ]
+  },
+  "missing_in_training_by_class": {
+    "Normal": 0,
+    "Hepatitis": 4,
+    "Cirrhosis": 5
+  },
+  "evaluation_summary": {
+    "test_set": "held-out split, n=116 (Normal 105, Hepatitis 5, Cirrhosis 6)",
+    "balanced_accuracy": 0.813,
+    "balanced_accuracy_95ci": [
+      0.59,
+      0.99
+    ],
+    "recall": {
+      "Normal": "102/105",
+      "Hepatitis": "4/5",
+      "Cirrhosis": "4/6"
+    },
+    "precision": {
+      "Normal": 0.99,
+      "Hepatitis": 0.5,
+      "Cirrhosis": 0.8
+    },
+    "cv_balanced_accuracy_train": [
+      0.819,
+      0.084
+    ],
+    "caveat": "The test set was seen before the final model-selection rule was fixed (docs/METHODOLOGY.md)."
+  },
+  "score_note": "Classifier trained on SMOTE-oversampled data: scores over-represent Hepatitis/Cirrhosis relative to real frequencies and are not probabilities of disease.",
+  "limitations": [
+    "Trained on 463 patients from one public cohort (UCI HCV); only 19 Hepatitis and 24 Cirrhosis training cases.",
+    "Hepatitis means Hepatitis C in this cohort; Normal means blood donors. No Fatty Liver class exists.",
+    "Test set has 5 Hepatitis and 6 Cirrhosis patients: per-class performance is highly uncertain.",
+    "In this cohort cirrhosis patients have unusually low ALT; the model may rely on a cohort-specific pattern.",
+    "Units are inferred, not documented by the data provider.",
+    "No external validation has been performed."
+  ],
+  "code": {
+    "commit": "f301507189886d077c9588418253fbd4e03ca735",
+    "uncommitted_changes": true
+  },
+  "libraries": {
+    "python": "3.11.9",
+    "scikit-learn": "1.9.1",
+    "numpy": "2.4.6",
+    "pandas": "3.1.2",
+    "joblib": "1.6.0"
+  },
+  "metrics_file": "blood_metrics.json",
+  "artifact_file": "blood_model.joblib",
+  "artifact_sha256": "385a1ad93a037c8bebc4b8bd9a875a312deae9041700c487ebf5007cb7bcd581",
+  "model_version": "blood-logreg-smote@385a1ad93a03",
+  "created_utc": "2026-12-01T11:18:32+00:00"
+}

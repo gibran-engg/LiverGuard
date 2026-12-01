@@ -1,0 +1,111 @@
+{
+  "model": "LogisticRegression",
+  "classes": [
+    "Normal",
+    "Hepatitis",
+    "Cirrhosis"
+  ],
+  "features": [
+    "alb",
+    "alp",
+    "alt",
+    "ast",
+    "bil"
+  ],
+  "train_counts": {
+    "Normal": 420,
+    "Cirrhosis": 24,
+    "Hepatitis": 19
+  },
+  "test_counts": {
+    "Normal": 105,
+    "Cirrhosis": 6,
+    "Hepatitis": 5
+  },
+  "cv_5x10_on_train": {
+    "LogisticRegression": {
+      "bal_acc": [
+        0.8192698412698414,
+        0.08435295198713748
+      ],
+      "macro_f1": [
+        0.777095218816183,
+        0.07425246493183486
+      ]
+    },
+    "RandomForest": {
+      "bal_acc": [
+        0.8441111111111113,
+        0.0859595389008243
+      ],
+      "macro_f1": [
+        0.8259557989108227,
+        0.07828639500996935
+      ]
+    }
+  },
+  "selection_rule": "logistic regression unless random forest balanced accuracy is higher by more than 1 SD",
+  "augmentation": {
+    "method": "SMOTE",
+    "rows_per_minority_class": 150,
+    "synthetic_rows": {
+      "Hepatitis": 131,
+      "Cirrhosis": 126
+    },
+    "applied_to": "training rows only"
+  },
+  "test": {
+    "accuracy": 0.9482758620689655,
+    "balanced_accuracy": 0.8126984126984128,
+    "balanced_accuracy_95ci": [
+      0.5910949903983429,
+      0.9906542056074766
+    ],
+    "macro_f1": 0.7744755244755245,
+    "per_class": {
+      "Normal": {
+        "precision": 0.9902912621359223,
+        "recall": 0.9714285714285714,
+        "f1": 0.9807692307692307,
+        "support": 105
+      },
+      "Hepatitis": {
+        "precision": 0.5,
+        "recall": 0.8,
+        "f1": 0.6153846153846154,
+        "support": 5
+      },
+      "Cirrhosis": {
+        "precision": 0.8,
+        "recall": 0.6666666666666666,
+        "f1": 0.7272727272727273,
+        "support": 6
+      }
+    },
+    "confusion_matrix": {
+      "labels": [
+        "Normal",
+        "Hepatitis",
+        "Cirrhosis"
+      ],
+      "matrix": [
+        [
+          102,
+          3,
+          0
+        ],
+        [
+          0,
+          4,
+          1
+        ],
+        [
+          1,
+          1,
+          4
+        ]
+      ]
+    }
+  },
+  "notes": "No Fatty Liver class: no blood data with that label exists. Test set is small; see CI."
+}

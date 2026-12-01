@@ -1,38 +1,33 @@
-# Setup (Windows + NVIDIA GPU, e.g. RTX 4050)
+# Setup notes
 
-## 1. Prerequisites
-- Python 3.11 or 3.12 (very new Python versions can lack PyTorch wheels)
-- An up-to-date NVIDIA driver (check with `nvidia-smi`). The CUDA toolkit is NOT needed separately:
-  the PyTorch wheel bundles the CUDA runtime.
+The step-by-step guide is [HOW_TO_RUN.md](../HOW_TO_RUN.md). This page records the environment details behind it.
 
-## 2. Create the environment
-```bash
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121
-```
-(If `cu121` is not offered for your Python version, take the exact command from https://pytorch.org/get-started/locally/.)
+## Verified environment (2026-12-01)
 
-## 3. Verify the GPU is visible
-```bash
-python -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_name(0))"
-```
-Expected: `True NVIDIA GeForce RTX 4050 Laptop GPU`. If `False`, you installed the CPU build: reinstall with the command above.
+| Component | Version |
+|---|---|
+| OS | Windows 10 Pro (no NVIDIA GPU on this machine) |
+| Python | 3.11.9 in `.venv` |
+| PyTorch / torchvision | 2.15.0+cpu / 0.29.2+cpu |
+| scikit-learn | 1.9.1 (the blood artifact must be loaded with the version that saved it; a mismatch is reported as a warning) |
+| Other pins | `requirements.txt` |
 
-## 4. Build the dataset (only needed if `data/dataset/` is missing)
-```bash
-python data/prep/00_extract_zips.py
-python data/prep/01_clean_blood.py
-python data/prep/02_build_ultrasound_interim.py
-python data/prep/03_build_bloodwork.py
-python data/prep/04_build_ultrasound_final.py
-```
+The earlier GPU training runs (RTX 4050 laptop, CUDA build of PyTorch, mixed precision) were made on a different
+machine. Their artifacts are not in this repository.
 
-## 5. Train
-```bash
-python training/train_blood.py
-python training/train_ultrasound.py
-```
-The RTX 4050 has 6 GB of VRAM. If you ever see "CUDA out of memory": `--batch-size 16`.
-Training prints one line per epoch; results land in `backend/models/`.
+## GPU notes (ultrasound fine-tuning only)
+
+- An up-to-date NVIDIA driver is enough: the CUDA runtime ships inside the PyTorch wheel.
+- 6 GB of VRAM fits batch size 32 with mixed precision; use `--batch-size 16` if memory runs out.
+- `torch.cuda.is_available()` must print `True`; if it prints `False`, the CPU build is installed.
+
+## Package layout
+
+`pip install -e .` (included in `requirements.txt`) installs `src/liverguard` in editable mode, so code changes take
+effect without reinstalling. The training scripts also add `src/` to `sys.path` themselves, so they run even without
+the install.
+
+## Configuration
+
+All runtime settings live in `src/liverguard/config/settings.py` and can be overridden with environment variables
+named `LIVERGUARD_<FIELD>`. See [ARCHITECTURE.md](ARCHITECTURE.md#configuration).

@@ -1,5 +1,5 @@
 """Build curated ultrasound dataset into clean/ultrasound with manifest.csv and excluded.csv."""
-import os, csv, hashlib, shutil, collections
+import os, csv, hashlib, shutil, collections, sys
 import numpy as np
 from PIL import Image
 import scipy.io as sio
@@ -8,6 +8,12 @@ ROOT = Path(__file__).resolve().parents[2]
 
 RAW = str(ROOT / "data" / "raw")
 OUT = str(ROOT / "data" / "interim" / "ultrasound")
+# Safety guard (added 2026-12-01): this script DELETES data/interim/ultrasound before rebuilding it.
+for need in ("fibrosis_us/Dataset/Dataset", "fatty_us/BEHSOF", "byra_mat"):
+    if not os.path.isdir(f"{RAW}/{need}"):
+        sys.exit(f"input missing: {RAW}/{need} - run 00_extract_zips.py first. Nothing was deleted.")
+if os.path.isdir(OUT) and "--force" not in sys.argv:
+    sys.exit(f"{OUT} exists and would be deleted and rebuilt. Re-run with --force to do that. Nothing was deleted.")
 shutil.rmtree(OUT, ignore_errors=True)
 for l in ("Normal", "Fatty", "Cirrhosis"):
     os.makedirs(f"{OUT}/{l}")

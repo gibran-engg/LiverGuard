@@ -1,0 +1,17 @@
+{
+  "blood": {
+    "status": "ok",
+    "model_version": "blood-logreg-smote@385a1ad93a03",
+    "test": {
+      "n": 116,
+      "balanced_accuracy": 0.8127,
+      "recall": {
+        "Normal": 0.971,
+        "Hepatitis": 0.8,
+        "Cirrhosis": 0.667
+      }
+    },
+    "saved_test_balanced_accuracy": 0.8126984126984128,
+    "matches_saved": true
+  }
+}
