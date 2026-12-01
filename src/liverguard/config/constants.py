@@ -13,6 +13,6 @@ BLOOD_FIELDS = {
     "bilirubin": dict(key="bil", label="Bilirubin (total)", unit="umol/L"),
 }
 
-BLOOD_CLASSES = ("Normal", "Hepatitis", "Cirrhosis")          # no Fatty Liver blood data exists
+BLOOD_CLASSES = ("Normal", "Fatty Liver", "Hepatitis", "Cirrhosis")  # Fatty Liver rows are SYNTHETIC (literature-based)
 ULTRASOUND_CLASSES = ("Normal", "Fatty Liver", "Cirrhosis")   # no Hepatitis ultrasound data exists
-SHARED_CLASSES = ("Normal", "Cirrhosis")                      # the only labels both models can output
+SHARED_CLASSES = ("Normal", "Fatty Liver", "Cirrhosis")       # the labels both models can output

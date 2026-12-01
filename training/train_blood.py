@@ -1,4 +1,8 @@
-"""Train the blood-test model (Normal / Hepatitis / Cirrhosis) from data/dataset/bloodwork.
+"""Train the blood-test model (Normal / Fatty Liver / Hepatitis / Cirrhosis) from data/dataset/bloodwork.
+
+- Fatty Liver rows are SYNTHETIC (Fatty_Liver_synthetic.csv, sampled from published NAFLD statistics by
+  data/prep/04_synthesize_fatty_liver.py). Its train AND test rows are synthetic, so its test score says only
+  how well the model separates that published distribution, not how it does on real fatty-liver patients.
 
 - Hepatitis and Cirrhosis are augmented with SMOTE (synthetic rows interpolated between real same-class
   patients). Augmentation happens ONLY on training data, inside each CV fold; validation and test rows are
@@ -41,12 +45,21 @@ if (OUT / "blood_model.joblib").exists() and not ARGS.overwrite:
 OUT.mkdir(parents=True, exist_ok=True)
 FEATS = ["alb", "alp", "alt", "ast", "bil"]           # albumin, ALP, ALT (SGPT), AST (SGOT), bilirubin
 LOG_IDX = [FEATS.index(f) for f in ("alp", "alt", "ast", "bil")]
-CLASSES = ["Normal", "Hepatitis", "Cirrhosis"]
+CLASSES = ["Normal", "Fatty Liver", "Hepatitis", "Cirrhosis"]
 AUGMENT = not ARGS.no_augment
-TARGET = 150                                          # rows per minority class after augmentation
+TARGET = 200                                          # training rows per minority class after augmentation
 
-df = pd.concat([pd.read_csv(p) for p in DATA.glob("*/*_raw_clean.csv")], ignore_index=True)
+DATA_FILES = sorted(p for p in DATA.glob("*/*.csv") if not p.name.endswith("_normalised.csv"))
+SYNTHETIC_ID_START = 100_000                          # SMOTE rows written by data/prep/05_augment_bloodwork.py
+df = pd.concat([pd.read_csv(p) for p in DATA_FILES], ignore_index=True)
 train, test = df[df.split == "train"], df[df.split == "test"]
+# CV runs on rows that are not file-SMOTE rows: a SMOTE row blended from a validation patient would leak it into
+# the training fold. Inside each fold, fit() re-applies the same SMOTE (to TARGET) on that fold's rows only.
+cv_rows = train[train.record_id < SYNTHETIC_ID_START]
+Xcv, ycv = cv_rows[FEATS], cv_rows.label
+file_smote = {c: int(((train.label == c) & (train.record_id >= SYNTHETIC_ID_START)).sum()) for c in CLASSES}
+if not AUGMENT:                                       # --no-augment: no SMOTE rows at all, class weights instead
+    train = cv_rows
 Xtr, ytr, Xte, yte = train[FEATS], train.label, test[FEATS], test.label
 print("train", ytr.value_counts().to_dict(), "| test", yte.value_counts().to_dict())
 
@@ -87,9 +100,9 @@ cv = RepeatedStratifiedKFold(n_splits=5, n_repeats=10, random_state=42)
 cv_res = {}
 for name in ("LogisticRegression", "RandomForest"):
     scores = []
-    for fold, (a, b) in enumerate(cv.split(Xtr, ytr)):
-        p_val = fit(name, Xtr.iloc[a], ytr.iloc[a], fold).predict(Xtr.iloc[b])
-        scores.append((balanced_accuracy_score(ytr.iloc[b], p_val), f1_score(ytr.iloc[b], p_val, average="macro")))
+    for fold, (a, b) in enumerate(cv.split(Xcv, ycv)):
+        p_val = fit(name, Xcv.iloc[a], ycv.iloc[a], fold).predict(Xcv.iloc[b])
+        scores.append((balanced_accuracy_score(ycv.iloc[b], p_val), f1_score(ycv.iloc[b], p_val, average="macro")))
     scores = np.array(scores)
     cv_res[name] = dict(bal_acc=(float(scores[:, 0].mean()), float(scores[:, 0].std())),
                         macro_f1=(float(scores[:, 1].mean()), float(scores[:, 1].std())))
@@ -112,7 +125,7 @@ rng = np.random.default_rng(0)
 bs = []
 for _ in range(2000):
     i = rng.integers(0, len(yte), len(yte))
-    if len(set(yte.values[i])) == 3:
+    if len(set(yte.values[i])) == len(CLASSES):
         bs.append(balanced_accuracy_score(yte.values[i], pred[i]))
 ci = [float(np.percentile(bs, 2.5)), float(np.percentile(bs, 97.5))]
 
@@ -121,7 +134,10 @@ metrics = dict(
     train_counts=ytr.value_counts().to_dict(), test_counts=yte.value_counts().to_dict(),
     cv_5x10_on_train=cv_res, selection_rule="logistic regression unless random forest balanced accuracy is higher by more than 1 SD",
     augmentation=(dict(method="SMOTE", rows_per_minority_class=TARGET,
-                       synthetic_rows={c: int(max(TARGET - (ytr == c).sum(), 0)) for c in CLASSES[1:]},
+                       synthetic_rows_in_dataset_files={c: n for c, n in file_smote.items() if n},
+                       extra_rows_added_at_fit={c: int(max(TARGET - (ytr == c).sum(), 0))
+                                                for c in ("Hepatitis", "Cirrhosis")},
+                       cv="file SMOTE rows excluded; SMOTE re-applied inside each training fold",
                        applied_to="training rows only") if AUGMENT else "none (class weights)"),
     test=dict(accuracy=float(accuracy_score(yte, pred)),
               balanced_accuracy=float(balanced_accuracy_score(yte, pred)),
@@ -129,7 +145,8 @@ metrics = dict(
               per_class={c: dict(precision=float(p), recall=float(r), f1=float(f), support=int(s))
                          for c, p, r, f, s in zip(CLASSES, prec, rec, f1, sup)},
               confusion_matrix=dict(labels=CLASSES, matrix=cm.tolist())),
-    notes="No Fatty Liver class: no blood data with that label exists. Test set is small; see CI.")
+    notes="Fatty Liver train and test rows are synthetic (published NAFLD statistics, Zhong et al. 2019); "
+          "its test score is not a real-patient result. Test set is small; see CI.")
 joblib.dump(dict(model=model, classes=list(model.classes_), features=FEATS), OUT / "blood_model.joblib")
 json.dump(metrics, open(OUT / "blood_metrics.json", "w"), indent=2)
 
@@ -139,7 +156,9 @@ interim = ROOT / "data" / "interim" / "blood_clean.csv"
 missing_by_class = None
 if interim.exists():
     pre = pd.read_csv(interim).set_index("record_id")
-    miss = pre.loc[train.record_id, FEATS].isna().any(axis=1).values
+    real = train.record_id.isin(pre.index).values                    # synthetic Fatty Liver ids are not in interim
+    miss = np.zeros(len(train), bool)
+    miss[real] = pre.loc[train.record_id[real], FEATS].isna().any(axis=1).values
     missing_by_class = {c: int(((ytr.values == c) & miss).sum()) for c in CLASSES}
 pc = metrics["test"]["per_class"]
 name = f"blood-{'logreg' if best == 'LogisticRegression' else 'rf'}-{'smote' if AUGMENT else 'classweights'}"
@@ -148,11 +167,14 @@ artifacts.write_model_card(OUT / "blood_model.joblib", dict(
     units=dict(alb="g/L", alp="U/L", alt="U/L", ast="U/L", bil="umol/L"), units_note="inferred from value ranges; "
     "the UCI HCV page does not state units",
     description=f"{best} on 5 blood values (median imputation -> log1p -> standardise), "
-                + ("SMOTE to 150 rows per minority class (training rows only)." if AUGMENT else "class weights."),
+                + (f"Hepatitis/Cirrhosis SMOTE-augmented to {TARGET} training rows each (rows stored in the "
+                   "dataset files by data/prep/05_augment_bloodwork.py)." if AUGMENT else "class weights."),
     intended_use="Academic research prototype only. Not for diagnosis or any clinical decision.",
-    training_data=dict(source="UCI HCV data (dataset 571), cleaned by data/sql/clean_blood.sql + data/prep/03",
+    training_data=dict(source="UCI HCV data (dataset 571), cleaned by data/sql/clean_blood.sql + data/prep/03; "
+                              "Fatty Liver: synthetic rows from data/prep/04_synthesize_fatty_liver.py "
+                              "(Zhong et al. 2019, PLoS ONE 14(12):e0225792)",
                        train_counts={k: int(v) for k, v in ytr.value_counts().items()},
-                       fingerprint_sha256=artifacts.fingerprint_files(sorted(DATA.glob("*/*_raw_clean.csv")))),
+                       fingerprint_sha256=artifacts.fingerprint_files(DATA_FILES)),
     training_ranges={f: [float(Xtr[f].min()), float(Xtr[f].max())] for f in FEATS},
     missing_in_training_by_class=missing_by_class,
     evaluation_summary=dict(
@@ -168,7 +190,10 @@ artifacts.write_model_card(OUT / "blood_model.joblib", dict(
                 "Classifier trained with class weights: scores are not calibrated probabilities of disease."),
     limitations=[
         "Trained on 463 patients from one public cohort (UCI HCV); only 19 Hepatitis and 24 Cirrhosis training cases.",
-        "Hepatitis means Hepatitis C in this cohort; Normal means blood donors. No Fatty Liver class exists.",
+        "Fatty Liver is learned from SYNTHETIC rows sampled from published NAFLD statistics (not real patients); "
+        "its test rows are synthetic too, so its test score is not a real-patient result.",
+        "Fatty liver bloodwork overlaps heavily with normal bloodwork in reality; expect Normal/Fatty Liver confusion.",
+        "Hepatitis means Hepatitis C in this cohort; Normal means blood donors.",
         "Test set has 5 Hepatitis and 6 Cirrhosis patients: per-class performance is highly uncertain.",
         "In this cohort cirrhosis patients have unusually low ALT; the model may rely on a cohort-specific pattern.",
         "Units are inferred, not documented by the data provider.",
@@ -177,7 +202,7 @@ artifacts.write_model_card(OUT / "blood_model.joblib", dict(
     code=artifacts.git_info(ROOT), libraries=artifacts.library_versions("scikit-learn", "numpy", "pandas", "joblib"),
     metrics_file="blood_metrics.json"))
 
-print("\nTEST (real patients only, not used in training or augmentation)")
+print("\nTEST (held out from training; Fatty Liver rows are synthetic, all others real patients)")
 print(f"accuracy {metrics['test']['accuracy']:.3f} | balanced_acc {metrics['test']['balanced_accuracy']:.3f} "
       f"(95% CI {ci[0]:.2f}-{ci[1]:.2f}) | macro_f1 {metrics['test']['macro_f1']:.3f}")
 for c in CLASSES:

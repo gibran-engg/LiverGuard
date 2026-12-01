@@ -91,7 +91,8 @@ def test_real_artifact_reproduces_saved_test_metrics():
     """Inference path (schema -> validation -> saved pipeline) must reproduce the training script's test result."""
     from sklearn.metrics import balanced_accuracy_score
     svc = BloodModelService(REAL_BLOOD)
-    df = pd.concat([pd.read_csv(p) for p in (ROOT / "data/dataset/bloodwork").glob("*/*_raw_clean.csv")])
+    data = ROOT / "data/dataset/bloodwork"            # same files as training/train_blood.py
+    df = pd.concat([pd.read_csv(p) for p in data.glob("*/*.csv") if not p.name.endswith("_normalised.csv")])
     test = df[df.split == "test"]
     preds = []
     for _, row in test.iterrows():

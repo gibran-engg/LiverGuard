@@ -3,6 +3,7 @@
   "modality": "blood",
   "classes": [
     "Cirrhosis",
+    "Fatty Liver",
     "Hepatitis",
     "Normal"
   ],
@@ -21,16 +22,17 @@
     "bil": "umol/L"
   },
   "units_note": "inferred from value ranges; the UCI HCV page does not state units",
-  "description": "LogisticRegression on 5 blood values (median imputation -> log1p -> standardise), SMOTE to 150 rows per minority class (training rows only).",
+  "description": "LogisticRegression on 5 blood values (median imputation -> log1p -> standardise), Hepatitis/Cirrhosis SMOTE-augmented to 200 training rows each (rows stored in the dataset files by data/prep/05_augment_bloodwork.py).",
   "intended_use": "Academic research prototype only. Not for diagnosis or any clinical decision.",
   "training_data": {
-    "source": "UCI HCV data (dataset 571), cleaned by data/sql/clean_blood.sql + data/prep/03",
+    "source": "UCI HCV data (dataset 571), cleaned by data/sql/clean_blood.sql + data/prep/03; Fatty Liver: synthetic rows from data/prep/04_synthesize_fatty_liver.py (Zhong et al. 2019, PLoS ONE 14(12):e0225792)",
     "train_counts": {
       "Normal": 420,
-      "Cirrhosis": 24,
-      "Hepatitis": 19
+      "Cirrhosis": 200,
+      "Hepatitis": 200,
+      "Fatty Liver": 160
     },
-    "fingerprint_sha256": "b02f7e650063c0c8855f8c4aef3d7e09bca8e27cdaac0a2b3f6a3914e441c018"
+    "fingerprint_sha256": "e1b1037011feb7e1aa90482d11f75bb41071b27e554985594b777cf15e8e9829"
   },
   "training_ranges": {
     "alb": [
@@ -43,10 +45,10 @@
     ],
     "alt": [
       0.9,
-      118.1
+      130.8
     ],
     "ast": [
-      12.2,
+      9.5,
       285.8
     ],
     "bil": [
@@ -56,55 +58,60 @@
   },
   "missing_in_training_by_class": {
     "Normal": 0,
+    "Fatty Liver": 0,
     "Hepatitis": 4,
     "Cirrhosis": 5
   },
   "evaluation_summary": {
-    "test_set": "held-out split, n=116 (Normal 105, Hepatitis 5, Cirrhosis 6)",
-    "balanced_accuracy": 0.813,
+    "test_set": "held-out split, n=156 (Normal 105, Fatty Liver 40, Hepatitis 5, Cirrhosis 6)",
+    "balanced_accuracy": 0.715,
     "balanced_accuracy_95ci": [
-      0.59,
-      0.99
+      0.56,
+      0.83
     ],
     "recall": {
-      "Normal": "102/105",
+      "Normal": "92/105",
+      "Fatty Liver": "14/40",
       "Hepatitis": "4/5",
-      "Cirrhosis": "4/6"
+      "Cirrhosis": "5/6"
     },
     "precision": {
-      "Normal": 0.99,
+      "Normal": 0.78,
+      "Fatty Liver": 0.61,
       "Hepatitis": 0.5,
-      "Cirrhosis": 0.8
+      "Cirrhosis": 0.71
     },
     "cv_balanced_accuracy_train": [
-      0.819,
-      0.084
+      0.712,
+      0.074
     ],
     "caveat": "The test set was seen before the final model-selection rule was fixed (docs/METHODOLOGY.md)."
   },
   "score_note": "Classifier trained on SMOTE-oversampled data: scores over-represent Hepatitis/Cirrhosis relative to real frequencies and are not probabilities of disease.",
   "limitations": [
     "Trained on 463 patients from one public cohort (UCI HCV); only 19 Hepatitis and 24 Cirrhosis training cases.",
-    "Hepatitis means Hepatitis C in this cohort; Normal means blood donors. No Fatty Liver class exists.",
+    "Fatty Liver is learned from SYNTHETIC rows sampled from published NAFLD statistics (not real patients); its test rows are synthetic too, so its test score is not a real-patient result.",
+    "Fatty liver bloodwork overlaps heavily with normal bloodwork in reality; expect Normal/Fatty Liver confusion.",
+    "Hepatitis means Hepatitis C in this cohort; Normal means blood donors.",
     "Test set has 5 Hepatitis and 6 Cirrhosis patients: per-class performance is highly uncertain.",
     "In this cohort cirrhosis patients have unusually low ALT; the model may rely on a cohort-specific pattern.",
     "Units are inferred, not documented by the data provider.",
     "No external validation has been performed."
   ],
   "code": {
-    "commit": "f301507189886d077c9588418253fbd4e03ca735",
+    "commit": "e2b411653a11b3d33c4e3078abc5f0c6b5ccc221",
     "uncommitted_changes": true
   },
   "libraries": {
-    "python": "3.11.9",
+    "python": "3.14.5",
     "scikit-learn": "1.9.1",
-    "numpy": "2.4.6",
-    "pandas": "3.1.2",
+    "numpy": "2.5.3",
+    "pandas": "3.0.5",
     "joblib": "1.6.0"
   },
   "metrics_file": "blood_metrics.json",
   "artifact_file": "blood_model.joblib",
-  "artifact_sha256": "385a1ad93a037c8bebc4b8bd9a875a312deae9041700c487ebf5007cb7bcd581",
-  "model_version": "blood-logreg-smote@385a1ad93a03",
-  "created_utc": "2026-12-01T11:18:32+00:00"
+  "artifact_sha256": "4b99c11cfc15383b8f0ba52a07bcc1be8df11b4012cc9260d9bb142264ee302f",
+  "model_version": "blood-logreg-smote@4b99c11cfc15",
+  "created_utc": "2026-12-01T17:32:15+00:00"
 }

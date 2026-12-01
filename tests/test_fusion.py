@@ -4,7 +4,7 @@ import pytest
 from liverguard.fusion import RuleBasedConsistency, get_method
 from liverguard.schemas import Issue, ModelPrediction, PredictionStatus
 
-BLOOD_CLASSES = ["Normal", "Hepatitis", "Cirrhosis"]
+BLOOD_CLASSES = ["Normal", "Fatty Liver", "Hepatitis", "Cirrhosis"]
 US_CLASSES = ["Normal", "Fatty Liver", "Cirrhosis"]
 
 
@@ -28,8 +28,9 @@ ENGINE = RuleBasedConsistency(low_margin_threshold=0.2)
     ("Cirrhosis", "Cirrhosis", "consistent"),
     ("Normal", "Cirrhosis", "disagreement"),
     ("Cirrhosis", "Normal", "disagreement"),
-    ("Normal", "Fatty Liver", "not_directly_comparable"),
-    ("Cirrhosis", "Fatty Liver", "not_directly_comparable"),
+    ("Fatty Liver", "Fatty Liver", "consistent"),
+    ("Normal", "Fatty Liver", "disagreement"),
+    ("Fatty Liver", "Cirrhosis", "disagreement"),
     ("Hepatitis", "Normal", "not_directly_comparable"),
     ("Hepatitis", "Cirrhosis", "not_directly_comparable"),
     ("Hepatitis", "Fatty Liver", "not_directly_comparable"),
@@ -43,8 +44,6 @@ def test_decision_table(b, u, expected):
 
 
 def test_not_comparable_explains_missing_class():
-    r = ENGINE.evaluate(pred("blood", "Normal"), pred("ultrasound", "Fatty Liver"))
-    assert "no 'Fatty Liver' class" in r.summary
     r = ENGINE.evaluate(pred("blood", "Hepatitis"), pred("ultrasound", "Normal"))
     assert "no 'Hepatitis' class" in r.summary
 

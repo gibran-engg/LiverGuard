@@ -2,6 +2,7 @@
   "model": "LogisticRegression",
   "classes": [
     "Normal",
+    "Fatty Liver",
     "Hepatitis",
     "Cirrhosis"
   ],
@@ -14,60 +15,73 @@
   ],
   "train_counts": {
     "Normal": 420,
-    "Cirrhosis": 24,
-    "Hepatitis": 19
+    "Cirrhosis": 200,
+    "Hepatitis": 200,
+    "Fatty Liver": 160
   },
   "test_counts": {
     "Normal": 105,
+    "Fatty Liver": 40,
     "Cirrhosis": 6,
     "Hepatitis": 5
   },
   "cv_5x10_on_train": {
     "LogisticRegression": {
       "bal_acc": [
-        0.8192698412698414,
-        0.08435295198713748
+        0.7124538690476192,
+        0.07363033718573599
       ],
       "macro_f1": [
-        0.777095218816183,
-        0.07425246493183486
+        0.6763066385391862,
+        0.057927574808067546
       ]
     },
     "RandomForest": {
       "bal_acc": [
-        0.8441111111111113,
-        0.0859595389008243
+        0.7410431547619047,
+        0.06991594822247792
       ],
       "macro_f1": [
-        0.8259557989108227,
-        0.07828639500996935
+        0.7145847586328755,
+        0.060480252067869104
       ]
     }
   },
   "selection_rule": "logistic regression unless random forest balanced accuracy is higher by more than 1 SD",
   "augmentation": {
     "method": "SMOTE",
-    "rows_per_minority_class": 150,
-    "synthetic_rows": {
-      "Hepatitis": 131,
-      "Cirrhosis": 126
+    "rows_per_minority_class": 200,
+    "synthetic_rows_in_dataset_files": {
+      "Hepatitis": 181,
+      "Cirrhosis": 176
     },
+    "extra_rows_added_at_fit": {
+      "Hepatitis": 0,
+      "Cirrhosis": 0
+    },
+    "cv": "file SMOTE rows excluded; SMOTE re-applied inside each training fold",
     "applied_to": "training rows only"
   },
   "test": {
-    "accuracy": 0.9482758620689655,
-    "balanced_accuracy": 0.8126984126984128,
+    "accuracy": 0.7371794871794872,
+    "balanced_accuracy": 0.7148809523809524,
     "balanced_accuracy_95ci": [
-      0.5910949903983429,
-      0.9906542056074766
+      0.5562692442092452,
+      0.8262275687213001
     ],
-    "macro_f1": 0.7744755244755245,
+    "macro_f1": 0.6635429841707869,
     "per_class": {
       "Normal": {
-        "precision": 0.9902912621359223,
-        "recall": 0.9714285714285714,
-        "f1": 0.9807692307692307,
+        "precision": 0.7796610169491526,
+        "recall": 0.8761904761904762,
+        "f1": 0.8251121076233184,
         "support": 105
+      },
+      "Fatty Liver": {
+        "precision": 0.6086956521739131,
+        "recall": 0.35,
+        "f1": 0.4444444444444444,
+        "support": 40
       },
       "Hepatitis": {
         "precision": 0.5,
@@ -76,36 +90,46 @@
         "support": 5
       },
       "Cirrhosis": {
-        "precision": 0.8,
-        "recall": 0.6666666666666666,
-        "f1": 0.7272727272727273,
+        "precision": 0.7142857142857143,
+        "recall": 0.8333333333333334,
+        "f1": 0.7692307692307693,
         "support": 6
       }
     },
     "confusion_matrix": {
       "labels": [
         "Normal",
+        "Fatty Liver",
         "Hepatitis",
         "Cirrhosis"
       ],
       "matrix": [
         [
-          102,
-          3,
+          92,
+          9,
+          4,
           0
         ],
         [
+          25,
+          14,
+          0,
+          1
+        ],
+        [
+          0,
           0,
           4,
           1
         ],
         [
           1,
-          1,
-          4
+          0,
+          0,
+          5
         ]
       ]
     }
   },
-  "notes": "No Fatty Liver class: no blood data with that label exists. Test set is small; see CI."
+  "notes": "Fatty Liver train and test rows are synthetic (published NAFLD statistics, Zhong et al. 2019); its test score is not a real-patient result. Test set is small; see CI."
 }

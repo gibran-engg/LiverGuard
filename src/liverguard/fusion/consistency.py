@@ -4,9 +4,9 @@ What it does, in full:
 1. A modality takes part only if its status is "ok". Failures, rejected inputs and unavailable models are reported
    as such, never treated as predictions.
 2. With two valid outputs it compares only the top-ranked classes:
-     both tops in {Normal, Cirrhosis} and equal     -> "consistent"
-     both tops in {Normal, Cirrhosis} and different -> "disagreement"
-     otherwise (Fatty Liver or Hepatitis involved)  -> "not_directly_comparable" (the other model has no such class)
+     both tops in {Normal, Fatty Liver, Cirrhosis} and equal     -> "consistent"
+     both tops in {Normal, Fatty Liver, Cirrhosis} and different -> "disagreement"
+     otherwise (Hepatitis involved)  -> "not_directly_comparable" (the ultrasound model has no such class)
 3. It flags a modality whose top-score gap is below a display threshold, and a modality whose output carries
    warnings (imputed values, extrapolation, missing model card...).
 4. It never outputs a combined class ("combined_class" is always null) and never averages or multiplies scores:
@@ -22,8 +22,10 @@ from .base import register
 LIMITATIONS = [
     "No dataset links blood tests and ultrasound images of the same patient. This method has never been validated "
     "on paired data and has no measured diagnostic performance.",
-    "The two models share only the labels Normal and Cirrhosis, and even these are defined differently in the "
+    "The two models share the labels Normal, Fatty Liver and Cirrhosis, but these are defined differently in the "
     "source datasets (e.g. blood 'Normal' = blood donors, ultrasound 'Normal' = no fibrosis / no NAFLD).",
+    "The blood model's Fatty Liver class was trained on synthetic rows sampled from published NAFLD statistics, "
+    "not on real patients.",
     "Only top-ranked classes are compared. Scores are uncalibrated and are never combined numerically.",
     "Agreement does not confirm a condition and disagreement does not prove an error.",
 ]
