@@ -50,7 +50,7 @@ then starts the app and opens the browser. It stops at the first failing step an
 | Part | Status |
 |---|---|
 | Training data (in the repository, `data/dataset/`) | Ready |
-| Blood model training | Ready. Reproduced on 2026-12-01: test balanced accuracy 0.813 |
+| Blood model training | Ready. Reproduced on 2026-12-05: test balanced accuracy 0.715 (4 classes, one synthetic) |
 | Ultrasound model training | Runs; a GPU is recommended. **The model fails on images from a new scanner** (section 12) |
 | Blood and ultrasound inference (`src/liverguard`) | Ready |
 | Consistency check between the two models | Ready: rule-based, and never a combined diagnosis |
@@ -148,10 +148,11 @@ python training/train_blood.py
 ```
 The run should end with these lines (scikit-learn 1.9.1):
 ```
-accuracy 0.948 | balanced_acc 0.813 (95% CI 0.59-0.99) | macro_f1 0.774
-  Normal     precision 0.99 recall 0.97 n=105
+accuracy 0.737 | balanced_acc 0.715 (95% CI 0.56-0.83) | macro_f1 0.664
+  Normal     precision 0.78 recall 0.88 n=105
+  Fatty Liver precision 0.61 recall 0.35 n=40
   Hepatitis  precision 0.50 recall 0.80 n=5
-  Cirrhosis  precision 0.80 recall 0.67 n=6
+  Cirrhosis  precision 0.71 recall 0.83 n=6
 ```
 
 Output in `models/blood/`:

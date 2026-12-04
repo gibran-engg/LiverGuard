@@ -138,25 +138,28 @@ pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
 
 ## STEP 2: Train the blood model (about 3 minutes)
 
-This teaches the blood guesser using 463 example patients.
+This teaches the blood guesser using 463 real example patients, plus made-up (synthetic) fatty-liver examples, because no real fatty-liver blood records were available.
 ```powershell
 python training/train_blood.py
 ```
 
 **What you will see:** some lines about cross-validation, then a summary like this:
 ```
-accuracy 0.948 | balanced_acc 0.813 (95% CI 0.59-0.99) | macro_f1 0.774
-  Normal     precision 0.99 recall 0.97 n=105
+accuracy 0.737 | balanced_acc 0.715 (95% CI 0.56-0.83) | macro_f1 0.664
+  Normal     precision 0.78 recall 0.88 n=105
+  Fatty Liver precision 0.61 recall 0.35 n=40
   Hepatitis  precision 0.50 recall 0.80 n=5
-  Cirrhosis  precision 0.80 recall 0.67 n=6
+  Cirrhosis  precision 0.71 recall 0.83 n=6
 ```
 
-**In plain English:** on 116 patients it had never seen, the model got:
-- 102 of 105 healthy people right,
+**In plain English:** on 156 test examples it had never seen, the model got:
+- 92 of 105 healthy people right,
+- 14 of 40 fatty-liver examples right (these are made up, not real patients, and fatty-liver blood often looks
+  normal, so this group is hard),
 - 4 of 5 hepatitis patients right,
-- 4 of 6 cirrhosis patients right.
+- 5 of 6 cirrhosis patients right.
 
-Those last two groups are tiny, so these numbers could easily change with more data.
+The hepatitis and cirrhosis groups are tiny, so these numbers could easily change with more data.
 
 ✅ The model is now saved in the folder `models\blood\`.
 ℹ️ If you run this again, it stops with *"already exists"*. That's a safety feature so you don't lose a model by
