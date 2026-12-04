@@ -3,78 +3,366 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>LiverGuard Research Prototype</title>
+  <title>LiverGuard · Liver research prototype</title>
+  <meta name="description" content="Two independent models, one for bloodwork and one for liver ultrasound, with a transparent consistency check. Academic research prototype, not a medical device.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230f5b57'/%3E%3Cpath d='M16 25 6.5 11.5a12 12 0 0 1 19 0Z' fill='none' stroke='%23e6f4f1' stroke-width='2.4' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='17' r='2.4' fill='%235fe0cf'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
   <link rel="stylesheet" href="styles.css">
+  <script>
+    // Apply the saved theme before first paint so the page never flashes the wrong colours.
+    try { const t = localStorage.getItem("lg-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
 </head>
 <body>
-  <header class="top">
-    <div class="wrap top-inner">
-      <div>
-        <h1>LiverGuard <span class="badge">research prototype</span></h1>
-        <p class="sub">Two independent models, one blood-based and one ultrasound-based, plus a transparent consistency check</p>
+  <a class="skip" href="#analyse">Skip to the analysis</a>
+
+  <!-- ===================================================== NAV ===================================================== -->
+  <header class="nav" id="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="#top" aria-label="LiverGuard home">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="9" class="bm-bg"/>
+          <path d="M16 25 6.5 11.5a12 12 0 0 1 19 0Z" class="bm-fan"/>
+          <path d="M9.6 13.4a9 9 0 0 1 12.8 0" class="bm-arc"/>
+          <circle cx="16" cy="17" r="2.4" class="bm-dot"/>
+        </svg>
+        <span class="brand-name">LiverGuard</span>
+        <span class="brand-tag">Research</span>
+      </a>
+      <nav class="nav-links" aria-label="Sections">
+        <a href="#analyse" data-spy="analyse">Analyse</a>
+        <a href="#how" data-spy="how">How it works</a>
+        <a href="#models" data-spy="models">Models</a>
+        <a href="#limits" data-spy="limits">Limitations</a>
+      </nav>
+      <div class="nav-right">
+        <div id="model-status" class="model-status" aria-live="polite">
+          <span class="pill pending"><span class="pill-dot"></span>Connecting</span>
+        </div>
+        <button type="button" class="icon-btn" id="theme-toggle" aria-label="Switch colour theme">
+          <svg viewBox="0 0 24 24" class="i-sun" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>
+          <svg viewBox="0 0 24 24" class="i-moon" aria-hidden="true"><path d="M20 14.6A8.5 8.5 0 0 1 9.4 4a8.5 8.5 0 1 0 10.6 10.6Z"/></svg>
+        </button>
       </div>
-      <div id="model-status" class="model-status" aria-live="polite">Checking models…</div>
     </div>
   </header>
 
-  <div class="wrap">
-    <div class="disclaimer" role="note">
-      <strong>Not a medical device.</strong> <span id="disclaimer-text">The outputs are model scores from small public
-      datasets with known biases. They are not diagnoses and must not be used for clinical decisions.</span>
+  <main id="top">
+    <!-- ===================================================== HERO ==================================================== -->
+    <section class="hero">
+      <div class="hero-bg" aria-hidden="true"></div>
+      <div class="wrap hero-grid">
+        <div class="hero-copy reveal">
+          <p class="eyebrow"><span class="eyebrow-dot"></span>Final-year academic research prototype</p>
+          <h1 class="display">Two independent models.<br><em>One honest</em> cross&#8209;check.</h1>
+          <p class="lede">LiverGuard scores five routine liver blood markers and a B-mode ultrasound frame with two
+            separate models, then reports, transparently, whether their top classes agree. Every score ships with
+            its warnings, limitations and evaluation evidence.</p>
+          <div class="hero-cta">
+            <a href="#analyse" class="btn btn-primary btn-lg">Start an analysis
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4-4.5L15.5 10 11 14.5"/></svg></a>
+            <a href="#how" class="btn btn-ghost btn-lg">How it works</a>
+          </div>
+          <dl class="hero-stats">
+            <div><dt>Blood markers</dt><dd>5</dd></div>
+            <div><dt>Ultrasound classes</dt><dd>3</dd></div>
+            <div><dt>Fused diagnoses</dt><dd>0<small>by design</small></dd></div>
+          </dl>
+        </div>
+
+        <div class="hero-visual reveal" aria-hidden="true">
+          <div class="scan-card">
+            <div class="scan-head"><span>B-MODE</span><span>LIVER · SAG</span><span class="rec">● LIVE</span></div>
+            <svg class="scan" viewBox="0 0 400 300">
+              <defs>
+                <radialGradient id="fanfill" cx="50%" cy="0%" r="100%">
+                  <stop offset="0" stop-color="var(--scan-hi)" stop-opacity=".55"/>
+                  <stop offset=".55" stop-color="var(--scan-mid)" stop-opacity=".28"/>
+                  <stop offset="1" stop-color="var(--scan-mid)" stop-opacity="0"/>
+                </radialGradient>
+                <clipPath id="fanclip"><path d="M184 22 Q200 15 216 22 L362 258 Q200 318 38 258 Z"/></clipPath>
+                <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/>
+                  <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 0"/></filter>
+              </defs>
+              <g clip-path="url(#fanclip)">
+                <rect width="400" height="300" fill="url(#fanfill)"/>
+                <rect width="400" height="300" filter="url(#grain)" opacity=".22"/>
+                <path class="organ" d="M92 168c30-46 110-70 176-54 44 11 62 40 52 66-12 30-62 44-118 46-62 2-130-20-110-58Z"/>
+                <ellipse class="vessel" cx="176" cy="176" rx="9" ry="7"/>
+                <ellipse class="vessel" cx="238" cy="158" rx="6" ry="5"/>
+                <ellipse class="vessel" cx="270" cy="186" rx="4.5" ry="4"/>
+                <path class="vessel-wall" d="M120 150c40-26 120-40 180-24"/>
+                <line class="sweep" x1="200" y1="18" x2="200" y2="290"/>
+              </g>
+              <path class="fan-edge" d="M184 22 Q200 15 216 22 L362 258 Q200 318 38 258 Z"/>
+              <g class="depth"><text x="374" y="80">4</text><text x="374" y="150">8</text><text x="374" y="220">12</text></g>
+            </svg>
+          </div>
+
+          <div class="float-card fc-blood">
+            <div class="fc-title">Bloodwork <span>5 / 5</span></div>
+            <div class="mini-g"><span>ALB</span><i><b style="--l:42%;--w:22%"></b><em style="--p:52%"></em></i></div>
+            <div class="mini-g"><span>ALP</span><i><b style="--l:30%;--w:26%"></b><em style="--p:44%"></em></i></div>
+            <div class="mini-g"><span>ALT</span><i><b style="--l:24%;--w:30%"></b><em style="--p:68%" class="hi"></em></i></div>
+            <div class="mini-g"><span>AST</span><i><b style="--l:28%;--w:22%"></b><em style="--p:40%"></em></i></div>
+            <div class="mini-g"><span>BIL</span><i><b style="--l:20%;--w:28%"></b><em style="--p:36%"></em></i></div>
+          </div>
+
+          <div class="float-card fc-check">
+            <div class="fc-icon"><svg viewBox="0 0 20 20"><path d="M5 10.5 8.5 14 15 6.5"/></svg></div>
+            <div><div class="fc-k">Consistency check</div><div class="fc-v">Rule-based · no fusion</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================== DISCLAIMER ================================================= -->
+    <div class="wrap">
+      <div class="disclaimer reveal" role="note">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 10v4.5M12 17.2v.1"/></svg>
+        <p><strong>Not a medical device.</strong> <span id="disclaimer-text">The outputs are model scores from small
+          public datasets with known biases. They are not diagnoses and must not be used for clinical decisions.</span></p>
+      </div>
     </div>
 
-    <form id="form" novalidate>
-      <div class="grid">
-        <section class="card">
-          <h2>Blood values</h2>
-          <p class="hint">Leave a field empty if it was not measured (at most <span id="max-missing">1</span> missing).
-            Values are converted to the units the model was trained on.</p>
-          <div id="blood-fields" class="blood-fields"></div>
-          <div class="row-actions">
-            <button type="button" class="link" id="clear-blood">Clear blood values</button>
+    <!-- =================================================== ANALYSE =================================================== -->
+    <section class="section" id="analyse">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <p class="kicker">Analysis workspace</p>
+          <h2 class="h2">Enter bloodwork, upload a scan, or both.</h2>
+          <p class="section-sub">Each value is checked against the range the model accepts and the range it was
+            trained on as you type. A typical adult reference interval is shown for orientation only; it is never
+            used by the model.</p>
+        </header>
+
+        <form id="form" novalidate>
+          <div class="workspace">
+            <!-- ----------------------------------------- BLOOD PANEL ----------------------------------------- -->
+            <section class="panel reveal" aria-labelledby="blood-title">
+              <header class="panel-head">
+                <div class="step-num">01</div>
+                <div class="panel-title">
+                  <h3 id="blood-title">Blood values</h3>
+                  <p>Liver panel · up to <span id="max-missing">1</span> value may be left empty</p>
+                </div>
+                <div class="completeness" id="completeness" aria-live="polite">
+                  <div class="cdots" id="cdots"></div>
+                  <span id="ctext">0 of 5</span>
+                </div>
+              </header>
+
+              <div class="legend" aria-hidden="true">
+                <span><i class="lg-ref"></i>Typical reference</span>
+                <span><i class="lg-train"></i>Seen in training</span>
+                <span><i class="lg-tech"></i>Accepted by model</span>
+              </div>
+
+              <div id="blood-fields" class="markers"></div>
+
+              <footer class="panel-foot">
+                <div class="preset-group">
+                  <span class="muted-s">Demo values:</span>
+                  <button type="button" class="chip-btn" data-preset="typical">Typical</button>
+                  <button type="button" class="chip-btn" data-preset="raised">Raised enzymes</button>
+                  <button type="button" class="chip-btn" data-preset="us">US units</button>
+                </div>
+                <button type="button" class="link-btn" id="clear-blood">Clear all</button>
+              </footer>
+            </section>
+
+            <!-- ---------------------------------------- IMAGE PANEL ---------------------------------------- -->
+            <section class="panel reveal" aria-labelledby="img-title">
+              <header class="panel-head">
+                <div class="step-num">02</div>
+                <div class="panel-title">
+                  <h3 id="img-title">Liver ultrasound</h3>
+                  <p><span id="fmt-list">PNG, JPEG or BMP</span> · up to <span id="max-size">10 MB</span> · not stored</p>
+                </div>
+              </header>
+
+              <div id="us-notice" class="notice" hidden></div>
+
+              <label class="drop" id="drop">
+                <input type="file" id="file" accept="image/png,image/jpeg,image/bmp">
+                <div class="drop-empty" id="drop-empty">
+                  <div class="drop-icon">
+                    <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 8 9 34a18 18 0 0 0 30 0L24 8Z"/><path d="M24 30V18m-5 5 5-5 5 5"/></svg>
+                  </div>
+                  <p class="drop-title">Drop an ultrasound frame here</p>
+                  <p class="drop-sub">or <span class="u">browse your files</span></p>
+                </div>
+                <div class="drop-filled" id="drop-filled" hidden>
+                  <img id="preview" alt="Preview of the selected ultrasound image">
+                  <div class="file-meta">
+                    <div class="file-name" id="file-name"></div>
+                    <div class="file-sub" id="file-sub"></div>
+                  </div>
+                </div>
+              </label>
+              <div id="file-error" class="field-msg error" hidden></div>
+
+              <fieldset class="seg-field">
+                <legend>Image type</legend>
+                <div class="seg" role="radiogroup">
+                  <label><input type="radio" name="input-kind" value="raw_scan" checked>
+                    <span><strong>Full frame</strong><small>Dataset formatting is applied</small></span></label>
+                  <label><input type="radio" name="input-kind" value="preprocessed_224">
+                    <span><strong>Pre-formatted 224²</strong><small>Already a dataset image</small></span></label>
+                </div>
+              </fieldset>
+
+              <footer class="panel-foot">
+                <span class="muted-s">Images are analysed in memory and discarded.</span>
+                <button type="button" class="link-btn" id="clear-image" disabled>Remove image</button>
+              </footer>
+            </section>
           </div>
-        </section>
 
-        <section class="card">
-          <h2>Liver ultrasound image</h2>
-          <p class="hint">PNG, JPEG or BMP, up to 10 MB. The image is not kept after the analysis.</p>
-          <label class="drop" id="drop">
-            <input type="file" id="file" accept="image/png,image/jpeg,image/bmp">
-            <span id="drop-text">Choose an image or drop it here</span>
-            <img id="preview" alt="Preview of the selected image" hidden>
-          </label>
-          <label class="field-label" for="input-kind">Image type</label>
-          <select id="input-kind">
-            <option value="raw_scan">Full ultrasound frame (dataset formatting is applied)</option>
-            <option value="preprocessed_224">Already formatted 224×224 dataset image</option>
-          </select>
-          <div class="row-actions">
-            <button type="button" class="link" id="clear-image">Remove image</button>
+          <!-- ------------------------------------------ SUBMIT BAR ------------------------------------------ -->
+          <div class="submit-bar" id="submit-bar">
+            <div class="ready">
+              <span class="ready-item" id="ready-blood"><i></i>Bloodwork</span>
+              <span class="ready-item" id="ready-image"><i></i>Ultrasound</span>
+              <span class="ready-hint" id="ready-hint">Add at least one input to begin.</span>
+            </div>
+            <button type="submit" id="submit" class="btn btn-primary btn-lg" disabled>
+              <span class="btn-label">Run analysis</span>
+              <span class="spinner" aria-hidden="true"></span>
+              <kbd class="kbd">Ctrl ↵</kbd>
+            </button>
           </div>
+          <div id="form-error" class="callout error" role="alert" hidden></div>
+        </form>
+
+        <!-- ================================================ RESULTS ================================================ -->
+        <section id="results" class="results" aria-live="polite" hidden>
+          <header class="results-head">
+            <div>
+              <p class="kicker">Analysis report</p>
+              <h2 class="h2">Results</h2>
+              <p class="muted-s" id="results-time"></p>
+            </div>
+            <div class="results-actions">
+              <button type="button" class="btn btn-ghost btn-sm" id="copy-json">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M13 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/></svg>
+                <span>Copy JSON</span></button>
+              <button type="button" class="btn btn-ghost btn-sm" id="print-report">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 8V3h8v5M6 14H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-2"/><rect x="6" y="12" width="8" height="5" rx="1"/></svg>
+                <span>Print report</span></button>
+              <button type="button" class="btn btn-ghost btn-sm" id="new-analysis">New analysis</button>
+            </div>
+          </header>
+          <div id="res-progress" class="progress-steps" hidden></div>
+          <article id="res-consistency" class="verdict"></article>
+          <div class="res-grid">
+            <article class="res-card" id="res-blood"></article>
+            <article class="res-card" id="res-ultrasound"></article>
+          </div>
+          <p class="print-disclaimer" id="print-disclaimer"></p>
         </section>
       </div>
-
-      <div id="form-error" class="alert error" hidden></div>
-      <div class="submit-row">
-        <button type="submit" id="submit" class="primary">Analyse</button>
-        <span class="hint">Provide blood values, an image, or both.</span>
-      </div>
-    </form>
-
-    <section id="results" aria-live="polite" hidden>
-      <h2 class="section-title">Results</h2>
-      <div class="grid">
-        <article class="card" id="res-blood"></article>
-        <article class="card" id="res-ultrasound"></article>
-      </div>
-      <article class="card" id="res-consistency"></article>
     </section>
-  </div>
 
-  <footer class="wrap foot">
-    LiverGuard: final-year academic research prototype. See <code>docs/</code> for data sources, methods and
-    limitations. API documentation: <a href="/docs">/docs</a>.
+    <!-- ================================================ HOW IT WORKS ================================================ -->
+    <section class="section section-alt" id="how">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <p class="kicker">Method</p>
+          <h2 class="h2">Independent by design.</h2>
+          <p class="section-sub">No public dataset pairs blood tests and ultrasound images from the same patient. So
+            LiverGuard never blends the two into one number. It runs each model on its own and only compares their
+            top-ranked classes with a transparent rule.</p>
+        </header>
+        <ol class="flow">
+          <li class="flow-step reveal">
+            <div class="flow-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4c5 7 8 11.5 8 15a8 8 0 0 1-16 0c0-3.5 3-8 8-15Z"/><path d="M12.5 20a3.5 3.5 0 0 0 3.5 3.5"/></svg></div>
+            <span class="flow-n">A</span>
+            <h3>Blood model</h3>
+            <p>Five values are converted to training units, range-checked, then scored by a logistic-regression
+              pipeline with median imputation and log scaling.</p>
+            <ul class="tags"><li>Albumin</li><li>ALP</li><li>ALT</li><li>AST</li><li>Bilirubin</li></ul>
+          </li>
+          <li class="flow-step reveal">
+            <div class="flow-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5 5 24a13 13 0 0 0 22 0L16 5Z"/><path d="M10 19a8 8 0 0 1 12 0"/></svg></div>
+            <span class="flow-n">B</span>
+            <h3>Ultrasound model</h3>
+            <p>A B-mode frame is cropped to the dataset format, normalised, and scored by a ResNet18 fine-tuned on
+              three public sources.</p>
+            <ul class="tags"><li>Normal</li><li>Fatty liver</li><li>Cirrhosis</li></ul>
+          </li>
+          <li class="flow-step reveal">
+            <div class="flow-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 10h8M6 22h8M18 16h8"/><path d="M14 10c2.5 0 2.5 6 4 6M14 22c2.5 0 2.5-6 4-6"/></svg></div>
+            <span class="flow-n">C</span>
+            <h3>Consistency check</h3>
+            <p>A rule compares the top class of each valid result: same class, disagreement, or not comparable. It
+              produces flags, never a combined diagnosis.</p>
+            <ul class="tags"><li>No score fusion</li><li>Fully auditable</li></ul>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- =================================================== MODELS =================================================== -->
+    <section class="section" id="models">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <p class="kicker">Model cards</p>
+          <h2 class="h2">What is loaded on this server.</h2>
+          <p class="section-sub">Live from <code>/api/models</code>: description, training data, saved evaluation and
+            versions for each model.</p>
+        </header>
+        <div class="model-cards" id="model-cards">
+          <div class="mc skeleton"></div><div class="mc skeleton"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================= LIMITATIONS ================================================= -->
+    <section class="section section-alt" id="limits">
+      <div class="wrap">
+        <header class="section-head reveal">
+          <p class="kicker">Read before you interpret</p>
+          <h2 class="h2">Known limitations.</h2>
+        </header>
+        <div class="limit-grid">
+          <div class="limit reveal"><span class="limit-n">01</span><h3>Small cohorts</h3>
+            <p>The blood model learned Hepatitis and Cirrhosis from a few dozen real patients in one public cohort.
+              Per-class performance is highly uncertain.</p></div>
+          <div class="limit reveal"><span class="limit-n">02</span><h3>Synthetic fatty liver</h3>
+            <p>Blood Fatty Liver rows are synthetic, sampled from published statistics, so that class has no
+              real-patient test result.</p></div>
+          <div class="limit reveal"><span class="limit-n">03</span><h3>Scanner shift</h3>
+            <p>The ultrasound model scores well internally but drops close to chance on images from a different
+              scanner. All Fatty Liver images come from one source.</p></div>
+          <div class="limit reveal"><span class="limit-n">04</span><h3>Uncalibrated scores</h3>
+            <p>Class scores are raw model outputs, not probabilities of disease. Agreement does not confirm a
+              condition; disagreement does not prove an error.</p></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-inner">
+      <div class="foot-brand">
+        <span class="brand-name">LiverGuard</span>
+        <p>Final-year academic research prototype. Data sources, methods and limitations are documented in
+          <code>docs/</code>.</p>
+      </div>
+      <div class="foot-links">
+        <a href="/docs">API reference</a>
+        <a href="#how">Method</a>
+        <a href="#limits">Limitations</a>
+        <span class="muted-s" id="api-version"></span>
+      </div>
+    </div>
   </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
   <script src="app.js"></script>
 </body>
 </html>

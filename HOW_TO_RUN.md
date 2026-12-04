@@ -25,6 +25,26 @@ python -m uvicorn backend.app.main:app
 Then open http://127.0.0.1:8000. The blood model works right away. The ultrasound model shows *unavailable* until a
 model file is in `models/ultrasound/` (section 6). Each step is explained below.
 
+### One command: `run_all.py`
+
+After installing the libraries, this runs every step in order and skips what is already done:
+
+```powershell
+python run_all.py
+```
+
+It switches to `.venv` automatically, checks the libraries, trains the blood model only if `models/blood/` has no
+model, trains the ultrasound model only if none exists **and** an NVIDIA GPU is available, runs the artifact evaluation,
+then starts the app and opens the browser. It stops at the first failing step and prints what ran and what was skipped.
+
+| Option | Effect |
+|---|---|
+| `--test` | Also run the test suite (about 6 minutes) |
+| `--retrain` | Train models again even if they exist (overwrites them) |
+| `--train-ultrasound-cpu` | Train the ultrasound model without a GPU (last layer only, up to ~2 hours) |
+| `--rebuild-data` | Rebuild `data/dataset` from `data/zips` first. **Deletes** `data/interim/ultrasound` and `data/dataset/ultrasound`; lists uncommitted files that would be lost and asks you to type `rebuild` (`--yes` skips the prompt) |
+| `--no-eval`, `--no-serve`, `--no-browser`, `--port 8080` | Skip the evaluation, skip starting the app, don't open a browser, use another port |
+
 ## What works today
 
 | Part | Status |
@@ -372,9 +392,15 @@ python data/prep/00_extract_zips.py
 python data/prep/01_clean_blood.py
 python data/prep/02_build_ultrasound_interim.py --force
 python data/prep/03_build_bloodwork.py
+python data/prep/04_synthesize_fatty_liver.py
+python data/prep/05_augment_bloodwork.py
 python data/prep/04_build_ultrasound_final.py --force
 ```
-Scripts 02 and 04 **delete and rebuild** their output folders; 04 rebuilds the tracked `data/dataset/ultrasound`. They
+The order matters: 03 rewrites the bloodwork files from scratch, then 04_synthesize adds the synthetic Fatty Liver rows
+and 05 tops up Hepatitis and Cirrhosis training rows with SMOTE. `python run_all.py --rebuild-data` runs the same
+sequence and asks for confirmation first.
+Scripts 02 and 04_build_ultrasound_final **delete and rebuild** their output folders; the latter rebuilds the tracked
+`data/dataset/ultrasound`, **including any files you added there yourself**. They
 refuse to run without `--force` when the output exists, and they check their inputs before deleting anything. Allow
 about 5 GB of extra disk space. The cleaning rules are explained in [docs/DATA.md](docs/DATA.md).
 

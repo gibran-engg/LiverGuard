@@ -39,12 +39,17 @@ def blood(settings):
     svc = BloodModelService(settings.blood_model_path, max_missing=5)
     if not svc.load():
         return dict(status="unavailable", reason=svc.load_error.message)
-    df = pd.concat([pd.read_csv(p) for p in (ROOT / "data/dataset/bloodwork").glob("*/*_raw_clean.csv")])
+    # Same file rule as training/train_blood.py: every class CSV except the *_normalised copies. This includes the
+    # synthetic Fatty Liver file (Fatty Liver/Fatty_Liver_.csv), whose name does not end in _raw_clean.csv.
+    files = sorted(p for p in (ROOT / "data/dataset/bloodwork").glob("*/*.csv") if not p.name.endswith("_normalised.csv"))
+    df = pd.concat([pd.read_csv(p) for p in files], ignore_index=True)
     test = df[df.split == "test"]
     names = [("albumin", "alb"), ("alp", "alp"), ("alt", "alt"), ("ast", "ast"), ("bilirubin", "bil")]
-    pred = [svc.predict(BloodInput.model_validate({f: {"value": float(r[k])} for f, k in names})).predicted_class
+    # A missing value is sent as "not measured" (null), so the saved pipeline imputes it exactly as in training.
+    pred = [svc.predict(BloodInput.model_validate(
+                {f: {"value": None if pd.isna(r[k]) else float(r[k])} for f, k in names})).predicted_class
             for _, r in test.iterrows()]
-    ours = summarise(test.label.values, pred, ["Normal", "Hepatitis", "Cirrhosis"])
+    ours = summarise(test.label.values, pred, list(svc.supported_classes))
     saved_file = settings.blood_model_dir / "blood_metrics.json"
     saved = json.loads(saved_file.read_text())["test"]["balanced_accuracy"] if saved_file.exists() else None
     return dict(status="ok", model_version=svc.model_version, test=ours, saved_test_balanced_accuracy=saved,

@@ -16,3 +16,13 @@ BLOOD_FIELDS = {
 BLOOD_CLASSES = ("Normal", "Fatty Liver", "Hepatitis", "Cirrhosis")  # Fatty Liver rows are SYNTHETIC (literature-based)
 ULTRASOUND_CLASSES = ("Normal", "Fatty Liver", "Cirrhosis")   # no Hepatitis ultrasound data exists
 SHARED_CLASSES = ("Normal", "Fatty Liver", "Cirrhosis")       # the labels both models can output
+
+# Typical adult reference intervals in canonical units, for DISPLAY ONLY in the UI (where a value sits relative to a
+# common lab range). They vary by laboratory, age and sex, and they are never passed to or used by the model.
+BLOOD_REFERENCE_RANGES = {
+    "albumin":   (35.0, 50.0),
+    "alp":       (40.0, 130.0),
+    "alt":       (7.0, 56.0),
+    "ast":       (10.0, 40.0),
+    "bilirubin": (3.0, 21.0),
+}

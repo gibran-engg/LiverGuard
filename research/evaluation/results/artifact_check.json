@@ -1,17 +1,18 @@
 {
   "blood": {
     "status": "ok",
-    "model_version": "blood-logreg-smote@385a1ad93a03",
+    "model_version": "blood-logreg-smote@4b99c11cfc15",
     "test": {
-      "n": 116,
-      "balanced_accuracy": 0.8127,
+      "n": 156,
+      "balanced_accuracy": 0.7149,
       "recall": {
-        "Normal": 0.971,
+        "Normal": 0.876,
+        "Fatty Liver": 0.35,
         "Hepatitis": 0.8,
-        "Cirrhosis": 0.667
+        "Cirrhosis": 0.833
       }
     },
-    "saved_test_balanced_accuracy": 0.8126984126984128,
+    "saved_test_balanced_accuracy": 0.7148809523809524,
     "matches_saved": true
   }
 }

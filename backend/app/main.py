@@ -22,6 +22,15 @@ from .middleware.request_log import RequestLogMiddleware
 from .routes import health, predict
 
 
+class FrontendFiles(StaticFiles):
+    """Static frontend that browsers revalidate on every load (ETag), so an updated UI is never served stale."""
+
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
 def create_app(settings: Settings | None = None, service: PredictionService | None = None) -> FastAPI:
     settings = settings or get_settings()
     logging.basicConfig(level=settings.log_level, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -47,7 +56,7 @@ def create_app(settings: Settings | None = None, service: PredictionService | No
     app.include_router(health.router, prefix="/api")
     app.include_router(predict.router, prefix="/api")
     if settings.serve_frontend and (settings.frontend_dir / "index.html").exists():
-        app.mount("/", StaticFiles(directory=settings.frontend_dir, html=True), name="frontend")
+        app.mount("/", FrontendFiles(directory=settings.frontend_dir, html=True), name="frontend")
     return app
 
 
