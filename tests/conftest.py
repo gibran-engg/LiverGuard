@@ -57,9 +57,23 @@ def mock_blood_artifact(tmp_path) -> Path:
     return p
 
 
+US_CLASSES_3 = ["Normal", "Fatty Liver", "Cirrhosis"]                 # an older checkpoint, before Hepatitis
+US_CLASSES_4 = ["Normal", "Fatty Liver", "Hepatitis", "Cirrhosis"]
+
+
 @pytest.fixture
 def mock_us_artifact(tmp_path) -> Path:
-    """A randomly initialised ResNet18 saved in the train_ultrasound.py checkpoint format (TEST FIXTURE)."""
+    """A randomly initialised 3-class ResNet18 in the train_ultrasound.py checkpoint format (TEST FIXTURE)."""
+    return make_us_checkpoint(tmp_path / "us3", US_CLASSES_3)
+
+
+@pytest.fixture
+def mock_us_artifact_4(tmp_path) -> Path:
+    """The same, with the 4 classes the current training script produces (TEST FIXTURE)."""
+    return make_us_checkpoint(tmp_path / "us4", US_CLASSES_4)
+
+
+def make_us_checkpoint(tmp_path, classes) -> Path:
     if not have_torch():
         pytest.skip("PyTorch not installed")
     import torch
@@ -67,10 +81,10 @@ def mock_us_artifact(tmp_path) -> Path:
     from torchvision import models
     torch.manual_seed(0)
     net = models.resnet18(weights=None)
-    net.fc = nn.Sequential(nn.Dropout(0.3), nn.Linear(net.fc.in_features, 3))
+    net.fc = nn.Sequential(nn.Dropout(0.3), nn.Linear(net.fc.in_features, len(classes)))
     p = tmp_path / "ultrasound" / "ultrasound_model.pt"
-    p.parent.mkdir()
-    torch.save(dict(state_dict=net.state_dict(), classes=["Normal", "Fatty Liver", "Cirrhosis"], arch="resnet18",
+    p.parent.mkdir(parents=True)
+    torch.save(dict(state_dict=net.state_dict(), classes=list(classes), arch="resnet18",
                     image_size=224, pixel_mean=0.122, pixel_std=0.132, temperature=1.4, imagenet_init=False,
                     frozen_backbone=False), p)
     return p

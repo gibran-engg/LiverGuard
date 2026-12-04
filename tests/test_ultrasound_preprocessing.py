@@ -21,6 +21,7 @@ def codes(exc):
 def test_format_scan_reproduces_dataset_pngs_exactly():
     """Inference preprocessing must equal data/prep/04 for every source: compare against the stored PNGs."""
     man = pd.read_csv(DATASET_US / "manifest.csv")
+    man = man[man.label != "Hepatitis"]              # Hepatitis comes from a zip, not data/interim: tested below
     sample = man.sample(frac=1, random_state=0).groupby(["source", "label"]).head(8)   # 8 per source x class
     assert sample.source.nunique() == 4
     for _, r in sample.iterrows():
@@ -28,6 +29,26 @@ def test_format_scan_reproduces_dataset_pngs_exactly():
         ours = np.asarray(usp.format_scan(raw))
         stored = np.asarray(Image.open(DATASET_US / r.path).convert("L"))
         assert np.array_equal(ours, stored), r.path
+
+
+HEP_ZIP = DATASET_US.parents[1] / "external" / "hepatitis_ultrasound.zip"
+
+
+@pytest.mark.skipif(not HEP_ZIP.exists(), reason="data/external/hepatitis_ultrasound.zip not present")
+def test_hepatitis_pngs_match_format_scan_and_splits_are_grouped():
+    """data/prep/06: every Hepatitis PNG is format_scan(source JPEG), and no original crosses splits."""
+    import zipfile
+    man = pd.read_csv(DATASET_US / "manifest.csv")
+    hep = man[man.label == "Hepatitis"]
+    assert len(hep) > 0
+    assert (hep.groupby("group_id").split.nunique() == 1).all()          # copies of one original share a split
+    assert set(hep.split) == {"train", "val", "test"}
+    with zipfile.ZipFile(HEP_ZIP) as z:
+        for _, r in hep.sample(12, random_state=0).iterrows():
+            member = next(n for n in z.namelist() if n.endswith("/" + r.orig.split(":", 1)[1]))
+            raw = np.asarray(Image.open(io.BytesIO(z.read(member))).convert("L"))
+            stored = np.asarray(Image.open(DATASET_US / r.path).convert("L"))
+            assert np.array_equal(np.asarray(usp.format_scan(raw)), stored), r.path
 
 
 @pytest.mark.skipif(not (INTERIM_US / "manifest.csv").exists(), reason="data/interim not present (git-ignored)")

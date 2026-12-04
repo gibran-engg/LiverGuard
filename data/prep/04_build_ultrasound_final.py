@@ -87,8 +87,8 @@ df.insert(0, "path", paths)
 df.to_csv(f"{OUT}/manifest.csv", index=False)
 pd.DataFrame(dropped, columns=["path", "reason"]).to_csv(f"{OUT}/dropped_quality.csv", index=False)
 open(f"{OUT}/Hepatitis/README.txt", "w").write(
-    "No hepatitis ultrasound images exist in any dataset we have. Hepatitis is not reliably visible on ultrasound.\n"
-    "This folder is intentionally empty. Nothing was fabricated.\n")
+    "None of the source datasets above has hepatitis ultrasound images. Hepatitis images come from\n"
+    "data/external/hepatitis_ultrasound.zip and are added by data/prep/06_add_hepatitis_ultrasound.py.\n")
 
 # train-only pixel stats for normalisation at load time
 tr = np.stack([np.asarray(img, np.float32) / 255 for (r, img), s in zip(recs, df.split) if s == "train"])

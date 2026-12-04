@@ -14,8 +14,12 @@ BLOOD_FIELDS = {
 }
 
 BLOOD_CLASSES = ("Normal", "Fatty Liver", "Hepatitis", "Cirrhosis")  # Fatty Liver rows are SYNTHETIC (literature-based)
-ULTRASOUND_CLASSES = ("Normal", "Fatty Liver", "Cirrhosis")   # no Hepatitis ultrasound data exists
-SHARED_CLASSES = ("Normal", "Fatty Liver", "Cirrhosis")       # the labels both models can output
+# Classes an ultrasound checkpoint may have. Hepatitis comes from 23 web images + augmented copies
+# (data/prep/06_add_hepatitis_ultrasound.py); older 3-class checkpoints remain valid.
+ULTRASOUND_CLASSES = ("Normal", "Fatty Liver", "Hepatitis", "Cirrhosis")
+# Labels both models can output. The consistency check also intersects this with the classes of the models that are
+# actually loaded, so a 3-class ultrasound checkpoint still makes Hepatitis "not directly comparable".
+SHARED_CLASSES = ("Normal", "Fatty Liver", "Hepatitis", "Cirrhosis")
 
 # Typical adult reference intervals in canonical units, for DISPLAY ONLY in the UI (where a value sits relative to a
 # common lab range). They vary by laboratory, age and sex, and they are never passed to or used by the model.

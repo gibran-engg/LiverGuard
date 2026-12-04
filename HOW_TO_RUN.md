@@ -396,12 +396,14 @@ python data/prep/03_build_bloodwork.py
 python data/prep/04_synthesize_fatty_liver.py
 python data/prep/05_augment_bloodwork.py
 python data/prep/04_build_ultrasound_final.py --force
+python data/prep/06_add_hepatitis_ultrasound.py
 ```
 The order matters: 03 rewrites the bloodwork files from scratch, then 04_synthesize adds the synthetic Fatty Liver rows
 and 05 tops up Hepatitis and Cirrhosis training rows with SMOTE. `python run_all.py --rebuild-data` runs the same
 sequence and asks for confirmation first.
 Scripts 02 and 04_build_ultrasound_final **delete and rebuild** their output folders; the latter rebuilds the tracked
-`data/dataset/ultrasound`, **including any files you added there yourself**. They
+`data/dataset/ultrasound`, **including any files you added there yourself**; step 06 then adds the Hepatitis images
+back from `data/external/hepatitis_ultrasound.zip`. Scripts 02 and 04_build_ultrasound_final
 refuse to run without `--force` when the output exists, and they check their inputs before deleting anything. Allow
 about 5 GB of extra disk space. The cleaning rules are explained in [docs/DATA.md](docs/DATA.md).
 

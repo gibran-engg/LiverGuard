@@ -5,11 +5,12 @@ from liverguard.fusion import RuleBasedConsistency, get_method
 from liverguard.schemas import Issue, ModelPrediction, PredictionStatus
 
 BLOOD_CLASSES = ["Normal", "Fatty Liver", "Hepatitis", "Cirrhosis"]
-US_CLASSES = ["Normal", "Fatty Liver", "Cirrhosis"]
+US_CLASSES = ["Normal", "Fatty Liver", "Cirrhosis"]                    # an older 3-class ultrasound model
+US_CLASSES_4 = ["Normal", "Fatty Liver", "Hepatitis", "Cirrhosis"]      # the current one
 
 
-def pred(modality, top=None, margin=0.6, status=PredictionStatus.ok, warnings=(), errors=()):
-    classes = BLOOD_CLASSES if modality == "blood" else US_CLASSES
+def pred(modality, top=None, margin=0.6, status=PredictionStatus.ok, warnings=(), errors=(), classes=None):
+    classes = classes or (BLOOD_CLASSES if modality == "blood" else US_CLASSES)
     scores = None
     if status == PredictionStatus.ok:
         others = [c for c in classes if c != top]
@@ -41,6 +42,17 @@ def test_decision_table(b, u, expected):
     assert r.combined_class is None                    # never a fused diagnosis
     assert r.top_classes == {"blood": b, "ultrasound": u}
     assert r.limitations
+
+
+@pytest.mark.parametrize("b,u,expected", [
+    ("Hepatitis", "Hepatitis", "consistent"),
+    ("Hepatitis", "Normal", "disagreement"),
+    ("Cirrhosis", "Hepatitis", "disagreement"),
+    ("Normal", "Normal", "consistent"),
+])
+def test_decision_table_with_hepatitis_ultrasound_model(b, u, expected):
+    r = ENGINE.evaluate(pred("blood", b), pred("ultrasound", u, classes=US_CLASSES_4))
+    assert r.status == expected and r.combined_class is None
 
 
 def test_not_comparable_explains_missing_class():

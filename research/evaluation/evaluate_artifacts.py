@@ -62,16 +62,17 @@ def ultrasound(settings):
         return dict(status="unavailable", reason=svc.load_error.message)
     d = ROOT / "data/dataset/ultrasound"
     man = pd.read_csv(d / "manifest.csv")
-    man = man[man.label.isin(["Normal", "Fatty Liver", "Cirrhosis"])]
+    classes = list(svc.supported_classes)           # the checkpoint's own classes (3 for older models, 4 with Hepatitis)
+    man = man[man.label.isin(classes)]
     out = dict(status="ok", model_version=svc.model_version, splits={})
     saved_file = settings.ultrasound_model_dir / "ultrasound_metrics.json"
     saved = json.loads(saved_file.read_text())["results"] if saved_file.exists() else {}
     for split in ("val", "test", "external_test"):
         part = man[man.split == split]
         pred = np.array([svc.predict((d / p).read_bytes(), "preprocessed_224").predicted_class for p in part.path])
-        res = summarise(part.label.values, pred, ["Normal", "Fatty Liver", "Cirrhosis"])
+        res = summarise(part.label.values, pred, classes)
         res["per_source"] = {s: summarise(part.label.values[part.source.values == s],
-                                          pred[part.source.values == s], ["Normal", "Fatty Liver", "Cirrhosis"])
+                                          pred[part.source.values == s], classes)
                              for s in sorted(part.source.unique())}
         if split in saved:
             res["saved_balanced_accuracy"] = round(saved[split]["balanced_accuracy"], 4)

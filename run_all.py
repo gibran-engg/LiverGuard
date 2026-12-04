@@ -9,7 +9,7 @@
 
 Steps, in order:
   1. Environment   use .venv's Python if it exists; check the required libraries are installed
-  2. Data          only with --rebuild-data: data/prep/00 -> 01 -> 02 -> 03 -> 04_synthesize -> 05 -> 04_build
+  2. Data          only with --rebuild-data: data/prep/00 -> 01 -> 02 -> 03 -> 04_synthesize -> 05 -> 04_build -> 06
   3. Blood model   skipped when models/blood/blood_model.joblib and model_card.json exist
   4. Ultrasound    skipped when the checkpoint and its model card exist; writes only the card when the checkpoint
                    exists without one; trains only on an NVIDIA GPU unless --train-ultrasound-cpu is given
@@ -53,6 +53,7 @@ DATA_STEPS = [  # order matters: 03 rewrites the bloodwork files that 04_synthes
     ["data/prep/04_synthesize_fatty_liver.py"],
     ["data/prep/05_augment_bloodwork.py"],
     ["data/prep/04_build_ultrasound_final.py", "--force"],
+    ["data/prep/06_add_hepatitis_ultrasound.py"],   # reads data/external/, which a rebuild never deletes
 ]
 DATA_ZIPS = ["cirrorhsis and normal.zip", "cirrorhsis blood.zip", "fatty liver.zip",
              "dataset_liver_bmodes_steatosis_assessment_IJCARS.zip", "ilpd+indian+liver+patient+dataset.zip"]

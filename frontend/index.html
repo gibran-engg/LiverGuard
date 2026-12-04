@@ -68,7 +68,7 @@
           </div>
           <dl class="hero-stats">
             <div><dt>Blood markers</dt><dd>5</dd></div>
-            <div><dt>Ultrasound classes</dt><dd>3</dd></div>
+            <div><dt>Ultrasound classes</dt><dd>4</dd></div>
             <div><dt>Fused diagnoses</dt><dd>0<small>by design</small></dd></div>
           </dl>
         </div>
@@ -291,8 +291,8 @@
             <span class="flow-n">B</span>
             <h3>Ultrasound model</h3>
             <p>A B-mode frame is cropped to the dataset format, normalised, and scored by a ResNet18 fine-tuned on
-              three public sources.</p>
-            <ul class="tags"><li>Normal</li><li>Fatty liver</li><li>Cirrhosis</li></ul>
+              three public sources plus a small set of hepatitis web images.</p>
+            <ul class="tags"><li>Normal</li><li>Fatty liver</li><li>Hepatitis</li><li>Cirrhosis</li></ul>
           </li>
           <li class="flow-step reveal">
             <div class="flow-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 10h8M6 22h8M18 16h8"/><path d="M14 10c2.5 0 2.5 6 4 6M14 22c2.5 0 2.5-6 4-6"/></svg></div>
@@ -337,7 +337,8 @@
               real-patient test result.</p></div>
           <div class="limit reveal"><span class="limit-n">03</span><h3>Scanner shift</h3>
             <p>The ultrasound model scores well internally but drops close to chance on images from a different
-              scanner. All Fatty Liver images come from one source.</p></div>
+              scanner. All Fatty Liver images come from one source, and Hepatitis rests on 23 web images plus augmented
+              copies, so its scores are exploratory.</p></div>
           <div class="limit reveal"><span class="limit-n">04</span><h3>Uncalibrated scores</h3>
             <p>Class scores are raw model outputs, not probabilities of disease. Agreement does not confirm a
               condition; disagreement does not prove an error.</p></div>

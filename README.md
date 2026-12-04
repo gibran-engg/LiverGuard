@@ -46,10 +46,10 @@ python -m pytest
 | | Blood model | Ultrasound model |
 |---|---|---|
 | Input | Albumin, ALP, ALT (SGPT), AST (SGOT), total bilirubin | One B-mode liver image |
-| Classes | Normal, Fatty Liver, Hepatitis (C), Cirrhosis | Normal, Fatty Liver, Cirrhosis |
+| Classes | Normal, Fatty Liver, Hepatitis (C), Cirrhosis | Normal, Fatty Liver, Hepatitis, Cirrhosis |
 | Model | Logistic regression (median imputation, log1p, standardisation), SMOTE on training rows | ResNet18 (ImageNet-initialised) |
-| Training data | UCI HCV: 463 real patients (420 Normal, 19 Hepatitis, 24 Cirrhosis; Hepatitis and Cirrhosis SMOTE-topped to 200 rows each) + 160 **synthetic** Fatty Liver rows | 1,523 images from 3 sources |
-| Held-out result | Test n=156: balanced accuracy 0.71 (95% CI 0.56-0.83). Recall: Normal 92/105, Fatty Liver 14/40, Hepatitis 4/5, Cirrhosis 5/6 | Fine-tuned GPU model: 0.92 internal, **0.52 on another scanner** (reported, not reproduced here) |
+| Training data | UCI HCV: 463 real patients (420 Normal, 19 Hepatitis, 24 Cirrhosis; Hepatitis and Cirrhosis SMOTE-topped to 200 rows each) + 160 **synthetic** Fatty Liver rows | 1,710 training images: 1,523 from 3 public sources + 187 Hepatitis (17 web originals and their augmented copies) |
+| Held-out result | Test n=156: balanced accuracy 0.71 (95% CI 0.56-0.83). Recall: Normal 92/105, Fatty Liver 14/40, Hepatitis 4/5, Cirrhosis 5/6 | Earlier 3-class GPU model: 0.92 internal, **0.52 on another scanner** (reported, not reproduced here). Retrain to get 4-class results |
 
 Read the blood numbers with care:
 
@@ -60,7 +60,15 @@ Read the blood numbers with care:
 - Scores are uncalibrated (the classifier was trained on SMOTE-oversampled data) and are not probabilities of disease.
 
 The ultrasound model's internal score is not evidence that it recognises disease. All Fatty Liver images come from one
-source, and the model fails on a new scanner. The trained ultrasound checkpoint is not in the repository (`.pt` files
+source, and the model fails on a new scanner.
+
+**Ultrasound Hepatitis is exploratory.** It rests on 23 original images from a single web/teaching source (300×225,
+provenance not documented) plus 10 augmented copies of each, 253 images in total, added by
+`data/prep/06_add_hepatitis_ultrasound.py` from `data/external/hepatitis_ultrasound.zip`. An original and its copies
+always share one split, so the test set never contains a copy of a training image, but the test split holds only 3
+originals. Because every Hepatitis image comes from one source, the model can learn that source instead of the disease,
+and hepatitis is not reliably visible on ultrasound in any case. Older 3-class ultrasound models still load; the
+consistency check then treats a blood Hepatitis result as "not directly comparable". The trained ultrasound checkpoint is not in the repository (`.pt` files
 are git-ignored); without it the app runs blood-only and reports the ultrasound model as unavailable. See
 [docs/METHODOLOGY.md](docs/METHODOLOGY.md) and [HOW_TO_RUN.md](HOW_TO_RUN.md), section 6.
 
@@ -87,7 +95,7 @@ The ranges come from `GET /api/models` (`blood_inputs`), so the UI and the API's
 
 ```
 run_all.py     one-command pipeline: environment check -> data -> training -> evaluation -> tests -> web app
-data/          datasets and the scripts that build them (prep/00..05, sql/)
+data/          datasets and the scripts that build them (prep/00..06, sql/; external/ = Hepatitis ultrasound source zip)
 training/      train_blood.py, train_ultrasound.py (+ experiments/) -> models/
 models/        trained artifacts + model_card.json per model
 src/liverguard package: config, schemas, preprocessing, inference, fusion (consistency), services

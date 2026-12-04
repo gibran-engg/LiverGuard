@@ -23,6 +23,14 @@ def test_predict_ok_and_deterministic(mock_us_artifact, scan_png):
 
 
 @needs_torch
+def test_four_class_checkpoint_reports_its_classes(mock_us_artifact_4, mock_us_artifact, scan_png):
+    four = UltrasoundModelService(mock_us_artifact_4).predict(scan_png)
+    assert set(four.class_scores) == set(four.supported_classes) == {"Normal", "Fatty Liver", "Hepatitis", "Cirrhosis"}
+    three = UltrasoundModelService(mock_us_artifact).predict(scan_png)     # older 3-class models still load
+    assert set(three.supported_classes) == {"Normal", "Fatty Liver", "Cirrhosis"}
+
+
+@needs_torch
 def test_rgb_upload_warns(mock_us_artifact):
     rgb = np.stack([synthetic_scan()] * 3, axis=-1)
     r = UltrasoundModelService(mock_us_artifact).predict(png_bytes(rgb))

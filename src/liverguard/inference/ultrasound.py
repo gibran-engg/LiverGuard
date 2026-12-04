@@ -16,7 +16,6 @@ REQUIRED_KEYS = {"state_dict", "classes", "arch", "image_size", "pixel_mean", "p
 
 class UltrasoundModelService(BaseModelService):
     modality = "ultrasound"
-    supported_classes = ULTRASOUND_CLASSES
     score_type = "softmax_temperature_scaled_on_internal_validation"
 
     def __init__(self, artifact_path, settings=None):
@@ -25,6 +24,11 @@ class UltrasoundModelService(BaseModelService):
         self.settings = settings or get_settings()
         self.net = None
         self.ckpt_meta: dict = {}
+
+    @property
+    def supported_classes(self) -> tuple:
+        """The loaded checkpoint's own classes (3 for older models, 4 with Hepatitis); all possible ones before load."""
+        return tuple(self.ckpt_meta["classes"]) if self.ckpt_meta.get("classes") else ULTRASOUND_CLASSES
 
     def _load(self) -> None:
         try:

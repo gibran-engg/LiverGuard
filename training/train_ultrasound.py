@@ -1,4 +1,4 @@
-"""Train the ultrasound model (Normal / Fatty Liver / Cirrhosis) on data/dataset/ultrasound.
+"""Train the ultrasound model (Normal / Fatty Liver / Hepatitis / Cirrhosis) on data/dataset/ultrasound.
 
 Targeted at a local NVIDIA GPU (developed for an RTX 4050 laptop GPU, 6 GB VRAM): CUDA, mixed precision
 (AMP) and batch size 32 fit comfortably. Falls back to Apple MPS or CPU automatically.
@@ -6,7 +6,8 @@ Targeted at a local NVIDIA GPU (developed for an RTX 4050 laptop GPU, 6 GB VRAM)
 Model: ResNet18, INITIALISED FROM IMAGENET weights, fully fine-tuned on our images
        (state this in the report: it is fine-tuned, not trained from scratch).
 Data:  grayscale 224x224 PNGs, splits from manifest.csv (group-aware; Byra patients = external_test).
-Hepatitis is NOT a class here: no hepatitis ultrasound data exists.
+Hepatitis: 23 original web images + augmented copies (253 images, data/prep/06_add_hepatitis_ultrasound.py); an
+original and its copies share one split. One source only: treat Hepatitis scores as exploratory.
 
 Usage (from the project root, after installing the CUDA build of PyTorch - see docs/SETUP.md):
     python training/train_ultrasound.py
@@ -29,7 +30,7 @@ from sklearn.metrics import (balanced_accuracy_score, confusion_matrix,
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))                 # so `liverguard` imports without `pip install -e .`
 from liverguard.inference import artifacts           # noqa: E402
-CLASSES = ["Normal", "Fatty Liver", "Cirrhosis"]
+CLASSES = ["Normal", "Fatty Liver", "Hepatitis", "Cirrhosis"]
 K = len(CLASSES)
 
 
@@ -105,7 +106,7 @@ def fit_temperature(logits, y):
     return float(min(grid, key=lambda t: float(nn.functional.cross_entropy(logits / t, y))))
 
 
-def write_card(a, results, man, temp, epochs):
+def write_card(a, results, man, temp, epochs, classes=CLASSES):
     """model_card.json next to the checkpoint: provenance, evaluation summary and limitations (read by inference)."""
     r = lambda x: round(float(x), 3)
     summ = {s: dict(n=results[s]["n"], balanced_accuracy=r(results[s]["balanced_accuracy"]),
@@ -116,12 +117,13 @@ def write_card(a, results, man, temp, epochs):
                     "val/test share sources with training and are optimistic (see docs/AUDIT.md).")
     name = "us-resnet18-" + ("frozen" if a.freeze_backbone else "finetuned")
     artifacts.write_model_card(a.out_dir / "ultrasound_model.pt", dict(
-        model_id=name, modality="ultrasound", classes=CLASSES,
+        model_id=name, modality="ultrasound", classes=list(classes),
         description=f"ResNet18 ({'ImageNet-initialised' if not a.no_pretrained else 'random init'}; "
                     f"{'backbone frozen, only the final layer trained' if a.freeze_backbone else 'fully fine-tuned'}), "
                     f"{epochs} epochs, temperature {temp:.2f} fitted on the internal validation split.",
         intended_use="Academic research prototype only. Not for diagnosis or any clinical decision.",
-        training_data=dict(source="data/dataset/ultrasound (fibrosis set F0/F4, BEHSOF, Byra as external test)",
+        training_data=dict(source="data/dataset/ultrasound (fibrosis set F0/F4, BEHSOF, Byra as external test"
+                                  + (", Hepatitis web images + augmented copies" if "Hepatitis" in classes else "") + ")",
                            train_counts={k: int(v) for k, v in man[man.split == "train"].label.value_counts().items()},
                            fingerprint_sha256=artifacts.fingerprint_files([a.data_dir / "manifest.csv",
                                                                            a.data_dir / "preprocessing.json"])),
@@ -133,7 +135,9 @@ def write_card(a, results, man, temp, epochs):
             "Residual scanner overlay text correlates with class within BEHSOF.",
             "BEHSOF has ~113 patients for ~1,570 images and no patient IDs: patient overlap between splits is likely.",
             "Performance on images from other scanners is unknown or poor: see external_test in evaluation_summary.",
-            "No Hepatitis class. Labels were taken from the dataset providers and were not clinically re-verified.",
+            *(["Hepatitis: only 23 original images from one web/teaching source (300x225, provenance not documented), plus 10 augmented copies of each. The model can learn that source instead of hepatitis, the test split holds only a few originals, and hepatitis is not reliably visible on ultrasound: treat Hepatitis scores as exploratory."]
+              if "Hepatitis" in classes else ["No Hepatitis class."]),
+            "Labels were taken from the dataset providers and were not clinically re-verified.",
         ],
         code=artifacts.git_info(ROOT), libraries=artifacts.library_versions("torch", "torchvision", "numpy"),
         metrics_file="ultrasound_metrics.json"))
@@ -145,7 +149,8 @@ def main():
         m = json.load(open(a.out_dir / "ultrasound_metrics.json"))
         a.freeze_backbone, a.no_pretrained = m["frozen_backbone"], not m["imagenet_init"]
         man = pd.read_csv(a.data_dir / "manifest.csv")
-        write_card(a, m["results"], man[man.label.isin(CLASSES)], m["temperature"], m["epochs_run"])
+        classes = m.get("classes", CLASSES)                  # an older checkpoint keeps its own (3) classes
+        write_card(a, m["results"], man[man.label.isin(classes)], m["temperature"], m["epochs_run"], classes)
         print("model card written ->", a.out_dir / artifacts.CARD_NAME)
         return
     if (a.out_dir / "ultrasound_model.pt").exists() and not a.overwrite:
@@ -164,6 +169,10 @@ def main():
     man = pd.read_csv(a.data_dir / "manifest.csv")
     man = man[man.label.isin(CLASSES)]
     parts = {s: man[man.split == s].reset_index(drop=True) for s in ("train", "val", "test", "external_test")}
+    missing = [c for c in CLASSES if not (parts["train"].label == c).any()]
+    if missing:
+        sys.exit(f"No training images for {missing} in {a.data_dir / 'manifest.csv'}. For Hepatitis, run "
+                 "python data/prep/06_add_hepatitis_ultrasound.py first.")
     print({s: len(d) for s, d in parts.items()}, "| train classes:", parts["train"].label.value_counts().to_dict())
 
     nw = a.workers if dev.type == "cuda" else 0
@@ -235,8 +244,9 @@ def main():
                a.out_dir / "ultrasound_model.pt")
     json.dump(dict(classes=CLASSES, imagenet_init=not a.no_pretrained, frozen_backbone=a.freeze_backbone,
                    epochs_run=len(hist), history=hist, temperature=temp, results=results,
-                   notes="No Hepatitis class (no ultrasound data). Source B (Cirrhosis only) is a scanner shortcut risk: "
-                         "check per_source. external_test (Byra) has no Cirrhosis."),
+                   notes="Hepatitis = 23 web originals + augmented copies (one source; copies share a split). "
+                         "Source B (Cirrhosis only) and source E (Hepatitis only) are shortcut risks: check per_source. "
+                         "external_test (Byra) has no Cirrhosis or Hepatitis."),
               open(a.out_dir / "ultrasound_metrics.json", "w"), indent=2)
     write_card(a, results, man, temp, len(hist))
     print("saved ->", a.out_dir)

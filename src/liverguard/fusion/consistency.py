@@ -1,12 +1,15 @@
-"""Rule-based consistency report (method "rule_based_consistency", v1).
+"""Rule-based consistency report (method "rule_based_consistency", v2).
 
 What it does, in full:
 1. A modality takes part only if its status is "ok". Failures, rejected inputs and unavailable models are reported
    as such, never treated as predictions.
-2. With two valid outputs it compares only the top-ranked classes:
-     both tops in {Normal, Fatty Liver, Cirrhosis} and equal     -> "consistent"
-     both tops in {Normal, Fatty Liver, Cirrhosis} and different -> "disagreement"
-     otherwise (Hepatitis involved)  -> "not_directly_comparable" (the ultrasound model has no such class)
+2. With two valid outputs it compares only the top-ranked classes. "Shared" means a class that BOTH loaded models can
+   output (SHARED_CLASSES intersected with each prediction's supported_classes):
+     both tops shared and equal     -> "consistent"
+     both tops shared and different -> "disagreement"
+     otherwise                      -> "not_directly_comparable" (one model has no such class, e.g. Hepatitis with
+                                       an older 3-class ultrasound model)
+   v1 used a fixed list without Hepatitis; v2 also compares Hepatitis when the ultrasound model has that class.
 3. It flags a modality whose top-score gap is below a display threshold, and a modality whose output carries
    warnings (imputed values, extrapolation, missing model card...).
 4. It never outputs a combined class ("combined_class" is always null) and never averages or multiplies scores:
@@ -41,7 +44,7 @@ _STATUS_TEXT = {
 @register
 class RuleBasedConsistency:
     name = "rule_based_consistency"
-    version = "1"
+    version = "2"
 
     def __init__(self, low_margin_threshold: float = 0.2):
         self.low_margin_threshold = low_margin_threshold
@@ -87,8 +90,13 @@ class RuleBasedConsistency:
             return ("single_modality",
                     f"Only the {m} model produced a valid output (top class: {p.predicted_class}). The {other} result is "
                     f"{_STATUS_TEXT[preds[other].status]}, so no cross-check is possible.")
-        b, u = valid["blood"].predicted_class, valid["ultrasound"].predicted_class
-        if b in SHARED_CLASSES and u in SHARED_CLASSES:
+        bp, up = valid["blood"], valid["ultrasound"]
+        b, u = bp.predicted_class, up.predicted_class
+        # Classes a model can output; an empty list (hand-built prediction) falls back to the static list.
+        b_classes = set(bp.supported_classes or SHARED_CLASSES) | {b}
+        u_classes = set(up.supported_classes or SHARED_CLASSES) | {u}
+        shared = set(SHARED_CLASSES) & b_classes & u_classes
+        if b in shared and u in shared:
             if b == u:
                 return ("consistent",
                         f"Both models rank {b} highest. The models were trained on different patients and different "
@@ -97,10 +105,10 @@ class RuleBasedConsistency:
                     f"The models point in different directions: blood ranks {b} highest, ultrasound ranks {u} highest. "
                     f"The result is inconclusive.")
         notes = []
-        if u not in SHARED_CLASSES:
+        if u not in shared:
             notes.append(f"the blood model has no '{u}' class, so it can neither support nor contradict the "
                          f"ultrasound result")
-        if b not in SHARED_CLASSES:
+        if b not in shared:
             notes.append(f"the ultrasound model has no '{b}' class, so it can neither support nor contradict the "
                          f"blood result")
         return ("not_directly_comparable",
